@@ -1,0 +1,2524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EvidentiaAI — Clinical Research Studio</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- PDF.js Library for client-side text parsing and structured indexing -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    
+    <style>
+        @font-face {
+            font-family: 'Aptos';
+            src: local('Aptos'), local('Calibri'), local('Segoe UI'), system-ui;
+            font-weight: 100 900;
+            font-stretch: normal;
+        }
+
+        /* Enforce global Aptos styling on every structural layer */
+        * {
+            font-family: 'Aptos', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
+        }
+
+        body {
+            background-color: #ffffff;
+            color: #000000;
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+
+        /* Minimal scrollbar design */
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #e2e8f0;
+            border-radius: 2px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #cbd5e1;
+        }
+
+        .anara-border {
+            border-color: #f1f5f9;
+        }
+        .anara-btn-primary {
+            background-color: #000000;
+            color: #ffffff;
+            transition: all 0.15s ease-in-out;
+        }
+        .anara-btn-primary:hover {
+            background-color: #1e293b;
+        }
+        .anara-btn-secondary {
+            background-color: #ffffff;
+            color: #0f172a;
+            border: 1px solid #e2e8f0;
+            transition: all 0.15s ease-in-out;
+        }
+        .anara-btn-secondary:hover {
+            background-color: #f8fafc;
+            border-color: #cbd5e1;
+        }
+        
+        @keyframes pulse-green {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.15); opacity: 0.7; }
+        }
+        .pulse-active {
+            animation: pulse-green 2s infinite;
+        }
+
+        /* Dotted whiteboard background for Evidence Library */
+        .grid-bg {
+            background-size: 24px 24px;
+            background-image: radial-gradient(circle, #e2e8f0 1.5px, transparent 1.5px);
+        }
+
+        /* Dark Mode Dynamic Class Overrides */
+        body.dark-mode {
+            background-color: #09090b;
+            color: #f4f4f5;
+        }
+        body.dark-mode header {
+            background-color: #09090b !important;
+            border-color: #27272a !important;
+        }
+        body.dark-mode main, body.dark-mode aside {
+            background-color: #09090b !important;
+            border-color: #27272a !important;
+            color: #f4f4f5 !important;
+        }
+        body.dark-mode .grid-bg {
+            background-image: radial-gradient(circle, #27272a 1.5px, transparent 1.5px);
+        }
+        body.dark-mode .bg-white {
+            background-color: #18181b !important;
+            color: #f4f4f5 !important;
+        }
+        body.dark-mode .bg-neutral-50 {
+            background-color: #121214 !important;
+            color: #f4f4f5 !important;
+        }
+        body.dark-mode .bg-neutral-100 {
+            background-color: #27272a !important;
+            color: #e4e4e7 !important;
+        }
+        body.dark-mode .border, 
+        body.dark-mode .border-b, 
+        body.dark-mode .border-r,
+        body.dark-mode .border-l,
+        body.dark-mode .border-t,
+        body.dark-mode .border-neutral-100,
+        body.dark-mode .border-neutral-200 {
+            border-color: #27272a !important;
+        }
+        body.dark-mode input, body.dark-mode textarea, body.dark-mode select {
+            background-color: #18181b !important;
+            color: #f4f4f5 !important;
+            border-color: #27272a !important;
+        }
+        body.dark-mode input::placeholder, body.dark-mode textarea::placeholder {
+            color: #71717a !important;
+        }
+        body.dark-mode .text-black, 
+        body.dark-mode .text-neutral-800,
+        body.dark-mode .text-neutral-900 {
+            color: #f4f4f5 !important;
+        }
+        body.dark-mode .text-neutral-500, 
+        body.dark-mode .text-neutral-600 {
+            color: #a1a1aa !important;
+        }
+        body.dark-mode .anara-btn-primary {
+            background-color: #f4f4f5;
+            color: #09090b;
+        }
+        body.dark-mode .anara-btn-primary:hover {
+            background-color: #e4e4e7;
+        }
+        body.dark-mode .anara-btn-secondary {
+            background-color: #18181b;
+            color: #f4f4f5;
+            border-color: #27272a;
+        }
+        body.dark-mode .anara-btn-secondary:hover {
+            background-color: #27272a;
+        }
+        body.dark-mode #viewer-sheet {
+            background-color: #18181b !important;
+            border-color: #27272a !important;
+            color: #e4e4e7 !important;
+        }
+        body.dark-mode #viewer-header {
+            border-bottom-color: #f4f4f5 !important;
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden bg-white text-black">
+
+    <!-- TOP HEADER -->
+    <header class="min-h-16 border-b border-neutral-800 px-6 py-3 flex flex-col md:flex-row items-center justify-between gap-4 z-10 bg-neutral-950 text-white shadow-lg">
+        <div class="flex flex-col lg:flex-row items-center gap-6">
+            <!-- Monochrome Brand Logo -->
+            <div class="flex items-center space-x-3 select-none">
+                <div class="h-8 w-8 bg-neutral-800 border border-neutral-700 flex items-center justify-center rounded-lg shadow-inner transform hover:rotate-6 transition-transform">
+                    <span class="text-white text-sm font-black">E</span>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-xl font-extrabold tracking-tight text-white leading-none">
+                        EvidentiaAI
+                    </span>
+                    <span class="text-[9px] text-neutral-400 font-medium tracking-wider uppercase mt-1">Clinical Research Studio</span>
+                </div>
+            </div>
+
+            <!-- View Swapping Segment Controls -->
+            <nav class="flex items-center bg-neutral-900 p-1 rounded-md text-[11px] font-semibold border border-neutral-800">
+                <button id="nav-home" onclick="setViewMode('home')" class="px-3 py-1 rounded transition-all bg-white text-neutral-950 shadow-sm flex items-center space-x-1.5">
+                    <i data-lucide="home" class="w-3.5 h-3.5"></i>
+                    <span>Dashboard</span>
+                </button>
+                <button id="nav-studio" onclick="setViewMode('studio')" class="px-3 py-1 rounded transition-all text-neutral-400 hover:text-white flex items-center space-x-1.5">
+                    <i data-lucide="microscope" class="w-3.5 h-3.5"></i>
+                    <span>Research Studio</span>
+                </button>
+                <button id="nav-library" onclick="setViewMode('library')" class="px-3 py-1 rounded transition-all text-neutral-400 hover:text-white flex items-center space-x-1.5">
+                    <i data-lucide="network" class="w-3.5 h-3.5"></i>
+                    <span>Evidence Library</span>
+                </button>
+                <button id="nav-settings" onclick="setViewMode('settings')" class="px-3 py-1 rounded transition-all text-neutral-400 hover:text-white flex items-center space-x-1.5">
+                    <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+                    <span>Settings</span>
+                </button>
+            </nav>
+        </div>
+
+        <!-- API Connection Settings -->
+        <div class="flex flex-wrap items-center justify-end gap-3">
+            <div class="relative flex items-center">
+                <input 
+                    type="password" 
+                    id="api-key-input" 
+                    placeholder="Enter Gemini API Key..." 
+                    class="w-48 sm:w-64 px-3 py-1.5 text-xs border border-neutral-800 rounded focus:outline-none focus:border-neutral-500 transition-all bg-neutral-900 text-white placeholder-neutral-500"
+                />
+                <button 
+                    onclick="toggleApiKeyVisibility()" 
+                    class="absolute right-2 text-neutral-400 hover:text-white"
+                    title="Toggle Visibility"
+                >
+                    <i data-lucide="eye" class="w-3.5 h-3.5" id="eye-icon"></i>
+                </button>
+            </div>
+            
+            <button 
+                onclick="connectApiKey()" 
+                class="px-3 py-1.5 text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white border border-neutral-700 rounded whitespace-nowrap transition-colors"
+            >
+                Connect
+            </button>
+
+            <!-- Live Status Connection Dot -->
+            <div class="flex items-center space-x-2 border-l border-neutral-800 pl-4">
+                <span id="api-status-dot" class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></span>
+                <span id="api-status-text" class="text-xs font-medium text-neutral-300">Disconnected</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN INTERACTIVE APP WRAPPER -->
+    <div class="flex-1 flex overflow-hidden relative">
+
+        <!-- VIEW 1: DASHBOARD (Initially Active) -->
+        <main id="home-view" class="flex-1 bg-neutral-50/50 overflow-y-auto p-8">
+            <div class="max-w-5xl mx-auto w-full space-y-8">
+                
+                <!-- Welcome Banner -->
+                <div class="border-b border-neutral-200 pb-6">
+                    <h1 class="text-2xl font-bold tracking-tight text-black">Validate Clinical Evidence in Minutes, Not Days.</h1>
+                </div>
+
+                <!-- Simple Dashboard Analytics Panels -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- Stat 1: Saved Studies -->
+                    <div class="bg-white border border-neutral-200 rounded p-4 shadow-sm flex items-center space-x-3.5">
+                        <div class="p-2.5 bg-neutral-100 rounded text-neutral-800 flex items-center justify-center">
+                            <i data-lucide="files" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <span class="block text-[10px] font-bold text-neutral-400 uppercase tracking-widest leading-none">Saved Studies</span>
+                            <span id="stats-saved-studies" class="block text-xl font-extrabold text-black mt-1 leading-none">0</span>
+                        </div>
+                    </div>
+                    <!-- Stat 2: Daily Streak -->
+                    <div class="bg-white border border-neutral-200 rounded p-4 shadow-sm flex items-center space-x-3.5">
+                        <div class="p-2.5 bg-amber-50 text-amber-600 rounded flex items-center justify-center">
+                            <i data-lucide="flame" class="w-5 h-5 animate-pulse"></i>
+                        </div>
+                        <div>
+                            <span class="block text-[10px] font-bold text-neutral-400 uppercase tracking-widest leading-none">Daily Streak</span>
+                            <span class="block text-xl font-extrabold text-black mt-1 leading-none">5 Days</span>
+                        </div>
+                    </div>
+                    <!-- Stat 3: Weekly Audits -->
+                    <div class="bg-white border border-neutral-200 rounded p-4 shadow-sm flex items-center space-x-3.5">
+                        <div class="p-2.5 bg-blue-50 text-blue-600 rounded flex items-center justify-center">
+                            <i data-lucide="calendar" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <span class="block text-[10px] font-bold text-neutral-400 uppercase tracking-widest leading-none">Weekly Audits</span>
+                            <span id="stats-weekly-research" class="block text-xl font-extrabold text-black mt-1 leading-none">12 sessions</span>
+                        </div>
+                    </div>
+                    <!-- Stat 4: Monthly Audits -->
+                    <div class="bg-white border border-neutral-200 rounded p-4 shadow-sm flex items-center space-x-3.5">
+                        <div class="p-2.5 bg-emerald-50 text-emerald-600 rounded flex items-center justify-center">
+                            <i data-lucide="trending-up" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <span class="block text-[10px] font-bold text-neutral-400 uppercase tracking-widest leading-none">Monthly Audits</span>
+                            <span id="stats-monthly-research" class="block text-xl font-extrabold text-black mt-1 leading-none">42 sessions</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Split Grid Layout -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    
+                    <!-- Reading Lists -->
+                    <div class="bg-white border border-neutral-200 rounded p-6 shadow-sm flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between border-b border-neutral-100 pb-4 mb-4">
+                                <div class="flex items-center space-x-2">
+                                    <i data-lucide="folder-open" class="w-4 h-4 text-black"></i>
+                                    <h2 class="text-xs font-bold text-black uppercase tracking-wider">Reading List Folders</h2>
+                                </div>
+                                <button id="btn-create-folder-dashboard" onclick="promptCreateFolder()" class="px-3 py-1.5 text-xs bg-black text-white hover:bg-neutral-800 rounded font-bold flex items-center space-x-1.5 transition-all">
+                                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                    <span>Create Folder</span>
+                                </button>
+                            </div>
+
+                            <div id="dashboard-folders-grid" class="space-y-3">
+                                <!-- Folders loaded programmatically -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Clinical Notes Folder -->
+                    <div class="bg-white border border-neutral-200 rounded p-6 shadow-sm flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between border-b border-neutral-100 pb-4 mb-4">
+                                <div class="flex items-center space-x-2">
+                                    <i data-lucide="book-open" class="w-4 h-4 text-black"></i>
+                                    <h2 class="text-xs font-bold text-black uppercase tracking-wider">Notes Folder</h2>
+                                </div>
+                                <button onclick="openNoteModal()" class="px-3 py-1.5 text-xs bg-black text-white hover:bg-neutral-800 rounded font-bold flex items-center space-x-1.5 transition-all">
+                                    <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                                    <span>Add Note</span>
+                                </button>
+                            </div>
+
+                            <div id="notes-folders-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <!-- Saved Notes loaded programmatically -->
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </main>
+
+        <!-- VIEW 2: RESEARCH STUDIO WORKSPACE (Hidden initially) -->
+        <div id="studio-view" class="flex-1 flex overflow-hidden hidden">
+            
+            <!-- LEFT SIDEBAR -->
+            <aside class="w-64 border-r border-neutral-100 flex flex-col bg-white overflow-hidden flex-shrink-0">
+                <div class="p-4 border-b border-neutral-100">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-[10px] font-bold uppercase tracking-widest text-neutral-400">RESEARCH INDEX</h2>
+                        <span id="doc-counter-studio" class="text-[9px] text-neutral-500 font-bold bg-neutral-100 px-1.5 py-0.5 rounded">0 loaded</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-2">
+                        <label class="cursor-pointer flex flex-col items-center justify-center p-3 border border-dashed border-neutral-200 hover:border-black rounded text-center transition-all bg-neutral-50">
+                            <i data-lucide="file-plus" class="w-4 h-4 text-neutral-600 mb-1"></i>
+                            <span class="text-[10px] font-semibold text-neutral-800">Upload PDF Study</span>
+                            <input type="file" id="pdf-file-picker-studio" accept=".pdf,.txt" class="hidden" onchange="handleFileSelected(event)">
+                        </label>
+                    </div>
+                </div>
+
+                <div class="px-4 py-2 bg-neutral-50 border-b border-neutral-100 flex items-center justify-between">
+                    <span class="text-[9px] font-bold text-neutral-500 uppercase tracking-widest">Reading Lists</span>
+                    <button onclick="promptCreateFolder()" class="text-[10px] text-neutral-600 hover:underline flex items-center">
+                        <i data-lucide="plus" class="w-2.5 h-2.5 mr-0.5"></i>
+                        <span>Add Folder</span>
+                    </button>
+                </div>
+
+                <div class="flex-1 overflow-y-auto p-2" id="folder-tree-container">
+                    <!-- Folders and papers trees rendered programmatically -->
+                </div>
+            </aside>
+
+            <!-- CENTER CONTENT -->
+            <main class="flex-1 flex flex-col bg-neutral-50 overflow-hidden relative">
+                
+                <div class="h-12 border-b border-neutral-100 px-4 flex items-center justify-between bg-white z-10">
+                    <div class="flex items-center space-x-2">
+                        <i data-lucide="book-open" class="w-4 h-4 text-neutral-600"></i>
+                        <h3 id="current-viewer-title" class="text-xs font-bold uppercase tracking-wider text-black truncate max-w-xs md:max-w-sm">
+                            No Document Selected
+                        </h3>
+                    </div>
+
+                    <div class="flex items-center space-x-2.5">
+                        
+                        <div id="doc-folder-assigner" class="hidden flex items-center space-x-1.5 text-xs border border-neutral-200 rounded px-2 py-1 bg-neutral-50">
+                            <i data-lucide="folder" class="w-3.5 h-3.5 text-neutral-400"></i>
+                            <select id="folder-select-dropdown" onchange="moveCurrentDocToFolder(this.value)" class="bg-transparent border-none text-[10px] text-neutral-600 font-semibold focus:outline-none">
+                                <!-- Loaded programmatically -->
+                            </select>
+                        </div>
+
+                        <div id="pdf-pagination-controls" class="hidden flex items-center space-x-2 text-xs border border-neutral-200 rounded px-2 py-1 bg-neutral-50">
+                            <button onclick="changePdfPage(-1)" class="p-0.5 hover:text-black text-neutral-400" title="Previous Page">
+                                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                            </button>
+                            <span id="pdf-page-num" class="text-neutral-600 text-[11px]">1 / 1</span>
+                            <button onclick="changePdfPage(1)" class="p-0.5 hover:text-black text-neutral-400" title="Next Page">
+                                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+
+                        <div id="viewer-mode-toggle" class="hidden flex items-center border border-neutral-200 rounded p-0.5 bg-neutral-50 text-[10px] font-semibold">
+                            <button id="toggle-pdf-mode" onclick="setViewerMode('pdf')" class="px-2 py-1 rounded transition-all">PDF Document</button>
+                            <button id="toggle-text-mode" onclick="setViewerMode('text')" class="px-2 py-1 rounded transition-all">Extracted Text</button>
+                        </div>
+
+                        <div class="flex items-center space-x-1">
+                            <button onclick="zoomViewer(-10)" class="p-1 text-neutral-500 hover:text-black" title="Zoom Out">
+                                <i data-lucide="zoom-out" class="w-4 h-4"></i>
+                            </button>
+                            <span id="zoom-label" class="text-xs text-neutral-500">100%</span>
+                            <button onclick="zoomViewer(10)" class="p-1 text-neutral-500 hover:text-black" title="Zoom In">
+                                <i data-lucide="zoom-in" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+
+                        <div class="h-4 w-px bg-neutral-200"></div>
+
+                        <button onclick="triggerShareWorkspace()" class="p-1.5 text-neutral-500 hover:text-black hover:bg-neutral-50 rounded" title="Share Workspace / Report">
+                            <i data-lucide="share-2" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="toggleCommentsPanel()" class="p-1.5 text-neutral-500 hover:text-black hover:bg-neutral-50 rounded relative" title="Toggle Document Notes">
+                            <i data-lucide="message-square" class="w-4 h-4"></i>
+                            <span id="comments-count-badge" class="hidden absolute top-0.5 right-0.5 bg-black text-white text-[8px] font-bold w-3 h-3 rounded-full flex items-center justify-center">0</span>
+                        </button>
+
+                    </div>
+                </div>
+
+                <!-- Document Viewport -->
+                <div class="flex-1 p-6 overflow-y-auto flex justify-center items-start h-full w-full relative" id="document-viewport">
+                    
+                    <div id="viewer-loading" class="hidden absolute inset-0 bg-white/95 z-20 flex flex-col items-center justify-center">
+                        <div class="w-10 h-10 border-2 border-neutral-200 border-t-black rounded-full animate-spin"></div>
+                        <p class="text-xs text-neutral-500 mt-4 font-semibold">Decoding PDF Structure & Mapping Chunks...</p>
+                    </div>
+
+                    <!-- Empty Workspace State -->
+                    <div id="viewport-empty-state" class="text-center my-auto max-w-md p-6 bg-white border border-neutral-200 rounded shadow-sm">
+                        <div class="w-14 h-14 bg-neutral-50 border border-neutral-100 rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm">
+                            <i data-lucide="upload-cloud" class="w-6 h-6 text-neutral-400"></i>
+                        </div>
+                        <h4 class="font-bold text-neutral-800 text-sm">Upload PDF</h4>
+                        <p class="text-xs text-neutral-500 mt-2 mb-4 leading-normal">
+                            Upload a PDF or drag a study into the workspace to begin AI-assisted analysis.
+                        </p>
+                        <label class="cursor-pointer inline-flex items-center space-x-1.5 px-4 py-2 bg-black text-white rounded text-xs font-bold hover:bg-neutral-800 transition-all">
+                            <i data-lucide="file-up" class="w-4 h-4"></i>
+                            <span>Upload PDF</span>
+                            <input type="file" id="pdf-file-picker-viewport" accept=".pdf,.txt" class="hidden" onchange="handleFileSelected(event)">
+                        </label>
+                    </div>
+
+                    <!-- PDF HTML5 Canvas Panel -->
+                    <div id="pdf-render-container" class="hidden w-full h-full p-2 bg-neutral-100 rounded border border-neutral-200 shadow-sm overflow-auto flex justify-center items-start">
+                        <canvas id="pdf-render-canvas" class="shadow-md border border-neutral-200 bg-white max-w-full"></canvas>
+                    </div>
+
+                    <!-- Extracted Text Sheet -->
+                    <div id="viewer-sheet" class="hidden w-full max-w-2xl bg-white shadow-sm border border-neutral-200 rounded p-10 relative transition-all duration-150 min-h-[840px] mb-12">
+                        
+                        <div id="viewer-header" class="border-b-2 border-black pb-4 mb-6">
+                            <p id="viewer-journal" class="text-[9px] font-bold uppercase tracking-widest text-neutral-400">CLINICAL DATABASE</p>
+                            <h1 id="viewer-title" class="text-lg font-bold tracking-tight text-neutral-900 mt-1 leading-snug">Research Document Title</h1>
+                            <p id="viewer-authors" class="text-xs text-neutral-500 mt-2">Registry references</p>
+                        </div>
+
+                        <!-- Content wrapper -->
+                        <div id="viewer-content" class="text-xs leading-relaxed text-neutral-800 space-y-4 font-sans">
+                            <!-- Populated dynamically -->
+                        </div>
+
+                        <div class="absolute bottom-6 left-10 right-10 flex justify-between items-center text-[10px] text-neutral-400 border-t border-neutral-100 pt-4">
+                            <span>EvidentiaAI Analytical Workspace</span>
+                            <span id="viewer-page-indicator">Page 1 of 1</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- COMMENTS DRAWER -->
+                <div id="comments-drawer" class="absolute right-0 top-0 bottom-0 w-72 bg-white border-l border-neutral-200 shadow-xl z-30 transition-transform duration-200 transform translate-x-full flex flex-col">
+                    <div class="p-3 border-b border-neutral-100 flex items-center justify-between bg-neutral-50">
+                        <span class="text-[10px] font-bold uppercase tracking-widest text-neutral-500">Document Comments</span>
+                        <button onclick="toggleCommentsPanel()" class="text-neutral-400 hover:text-black">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="p-3 border-b border-neutral-100 space-y-2">
+                        <textarea id="comment-text-input" rows="2" placeholder="Write comment linked to document..." class="w-full text-xs p-2 border border-neutral-200 rounded focus:outline-none focus:border-black resize-none"></textarea>
+                        <button onclick="submitDocComment()" class="w-full py-1 bg-black text-white hover:bg-neutral-800 rounded text-xs font-semibold">
+                            Add Note
+                        </button>
+                    </div>
+
+                    <div id="comments-list-box" class="flex-1 overflow-y-auto p-3 space-y-3">
+                        <span class="text-[10px] text-neutral-400 text-center block py-4">No comments made on this study yet. Type above to add comments.</span>
+                    </div>
+                </div>
+
+            </main>
+
+            <!-- RIGHT SIDEBAR: Chatbot with Source Cite Tracking -->
+            <aside class="w-80 border-l border-neutral-100 flex flex-col bg-white overflow-hidden flex-shrink-0">
+                <div class="p-4 border-b border-neutral-100 flex items-center justify-between">
+                    <div class="flex items-center space-x-2">
+                        <i data-lucide="message-square" class="w-4 h-4 text-black"></i>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-black">Research Assistant</h3>
+                    </div>
+                    <div class="flex items-center space-x-1.5">
+                        <span class="text-[9px] bg-neutral-100 px-2 py-0.5 rounded text-neutral-600 font-bold" id="selected-model-badge">GEMINI 2.5 FLASH</span>
+                        <button onclick="clearChat()" class="text-neutral-400 hover:text-black" title="Reset Current Chat">
+                            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-neutral-50 px-4 py-2.5 border-b border-neutral-100 flex flex-col space-y-1 text-[11px]">
+                    <div class="flex items-center space-x-2">
+                        <input type="checkbox" id="force-rag-verification" checked class="rounded text-black border-neutral-300 focus:ring-0">
+                        <label for="force-rag-verification" class="text-neutral-800 font-semibold cursor-pointer">Include source citations</label>
+                    </div>
+                    <p class="text-[10px] text-neutral-400 pl-5 leading-normal">Shows precisely where the answers are derived from in the loaded clinical studies.</p>
+                </div>
+
+                <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-4">
+                    <div class="flex items-start space-x-2">
+                        <div class="w-6 h-6 rounded-full bg-black flex items-center justify-center flex-shrink-0 text-[10px] font-bold text-white">
+                            AI
+                        </div>
+                        <div class="flex-1 bg-neutral-100 rounded p-3 text-xs leading-relaxed text-black max-w-[85%]">
+                            <p class="font-bold mb-1 text-[10px] tracking-wider text-neutral-500">SYSTEM AGENT</p>
+                            Welcome to the **Research Studio**.
+                            <br><br>
+                            This environment integrates with **Google Gemini 2.5 Flash** for deep factual analysis of indexed studies.
+                            <br><br>
+                            Select clinical data from folders on the left tree to begin clinical audits, verify claims, and log corrections.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-3 border-t border-neutral-100 bg-white">
+                    <div class="flex items-center space-x-2">
+                        <textarea 
+                            id="chat-textarea" 
+                            rows="2" 
+                            onkeydown="handleChatInputKeyDown(event)"
+                            placeholder="Query active clinical studies..." 
+                            class="flex-1 border border-neutral-200 rounded p-2 text-xs focus:outline-none focus:border-black resize-none"
+                        ></textarea>
+                        <button 
+                            onclick="sendUserQuery()" 
+                            class="h-full px-3 py-4 bg-black text-white hover:bg-neutral-800 rounded transition-all flex items-center justify-center flex-shrink-0"
+                        >
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div class="mt-2 text-center text-[10px] text-neutral-400">
+                        <span>Press Enter to submit, Shift+Enter for new lines.</span>
+                    </div>
+                </div>
+            </aside>
+
+        </div>
+
+        <!-- VIEW 3: EVIDENCE LIBRARY (Visual Interactive Mindmap Workspace) -->
+        <div id="library-view" class="flex-1 flex overflow-hidden hidden">
+            <!-- Left Panel -->
+            <main class="flex-1 flex flex-col overflow-hidden relative bg-neutral-50 border-r border-neutral-100">
+                <div class="h-14 bg-white border-b border-neutral-100 px-6 flex items-center justify-between z-10">
+                    <div class="flex items-center space-x-2 flex-1 max-w-xl mr-4">
+                        <i data-lucide="search" class="w-4 h-4 text-neutral-400"></i>
+                        <input 
+                            type="text" 
+                            id="library-question-input" 
+                            placeholder="Type a clinical hypothesis or research question to map..." 
+                            value="Enter your central research question, hypothesis, or topic here to map evidence..."
+                            class="flex-1 px-3 py-1.5 text-xs border border-neutral-200 rounded focus:outline-none focus:border-black bg-neutral-50 text-black font-semibold"
+                        />
+                    </div>
+                    <button 
+                        onclick="buildEvidenceMap()" 
+                        class="px-4 py-1.5 text-xs font-bold bg-black text-white hover:bg-neutral-800 rounded flex items-center space-x-1.5 whitespace-nowrap"
+                    >
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                        <span>Synthesize Mindmap</span>
+                    </button>
+                </div>
+
+                <div class="flex-1 relative overflow-auto grid-bg" id="library-canvas-container">
+                    
+                    <svg id="library-svg-connections" class="absolute inset-0 w-full h-full pointer-events-none z-0">
+                        <!-- Connecting vector lines rendered programmatically -->
+                    </svg>
+
+                    <!-- DOM Interactive Floating Node Elements -->
+                    <div id="library-nodes-wrapper" class="absolute inset-0 w-full h-full min-h-[500px]">
+                        
+                        <!-- CENTRAL FOCUS -->
+                        <div 
+                            id="node-center" 
+                            class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-72 p-5 bg-black text-white rounded-lg shadow-2xl border-2 border-neutral-800 text-center z-10 transition-all hover:scale-105"
+                        >
+                            <span class="text-[9px] font-bold text-emerald-400 uppercase tracking-widest block mb-2">Central Hypothesis Focus</span>
+                            <p id="node-center-text" class="text-xs font-bold leading-relaxed line-clamp-3">Enter your central research question, hypothesis, or topic here to map evidence...</p>
+                        </div>
+
+                        <!-- 7 SATELLITE NODES -->
+                        <!-- Claims (Indigo Bg, White Font) -->
+                        <div 
+                            id="node-claims" 
+                            onclick="selectLibraryNode('claims')"
+                            class="absolute w-52 p-4 bg-indigo-600 border border-indigo-500 text-white rounded-md shadow-md cursor-pointer hover:shadow-lg transition-all z-10 hover:-translate-y-1"
+                        >
+                            <div class="flex items-center space-x-1.5 mb-1 text-white">
+                                <i data-lucide="flag" class="w-3.5 h-3.5"></i>
+                                <span class="text-[10px] font-bold uppercase tracking-wider">Claims</span>
+                            </div>
+                            <p id="node-preview-claims" class="text-[10px] text-indigo-100 line-clamp-2 leading-relaxed">No study uploaded yet. Upload a document to map claims.</p>
+                        </div>
+
+                        <!-- Benefits (Teal Bg, White Font) -->
+                        <div 
+                            id="node-benefits" 
+                            onclick="selectLibraryNode('benefits')"
+                            class="absolute w-52 p-4 bg-teal-600 border border-teal-500 text-white rounded-md shadow-md cursor-pointer hover:shadow-lg transition-all z-10 hover:-translate-y-1"
+                        >
+                            <div class="flex items-center space-x-1.5 mb-1 text-white">
+                                <i data-lucide="trending-up" class="w-3.5 h-3.5"></i>
+                                <span class="text-[10px] font-bold uppercase tracking-wider">Benefits</span>
+                            </div>
+                            <p id="node-preview-benefits" class="text-[10px] text-teal-100 line-clamp-2 leading-relaxed">No study uploaded yet. Upload a document to map benefits.</p>
+                        </div>
+
+                        <!-- Patient Population (Fuchsia Bg, White Font) -->
+                        <div 
+                            id="node-population" 
+                            onclick="selectLibraryNode('population')"
+                            class="absolute w-52 p-4 bg-fuchsia-600 border border-fuchsia-500 text-white rounded-md shadow-md cursor-pointer hover:shadow-lg transition-all z-10 hover:-translate-y-1"
+                        >
+                            <div class="flex items-center space-x-1.5 mb-1 text-white">
+                                <i data-lucide="users" class="w-3.5 h-3.5"></i>
+                                <span class="text-[10px] font-bold uppercase tracking-wider">Patient Population</span>
+                            </div>
+                            <p id="node-preview-population" class="text-[10px] text-fuchsia-100 line-clamp-2 leading-relaxed">No study uploaded yet. Upload a document to map patient population profile.</p>
+                        </div>
+
+                        <!-- Safety (Amber Bg, White Font) -->
+                        <div 
+                            id="node-safety" 
+                            onclick="selectLibraryNode('safety')"
+                            class="absolute w-52 p-4 bg-amber-600 border border-amber-500 text-white rounded-md shadow-md cursor-pointer hover:shadow-lg transition-all z-10 hover:-translate-y-1"
+                        >
+                            <div class="flex items-center space-x-1.5 mb-1 text-white">
+                                <i data-lucide="shield" class="w-3.5 h-3.5"></i>
+                                <span class="text-[10px] font-bold uppercase tracking-wider">Safety</span>
+                            </div>
+                            <p id="node-preview-safety" class="text-[10px] text-amber-100 line-clamp-2 leading-relaxed">No study uploaded yet. Upload a document to map safety parameters.</p>
+                        </div>
+
+                        <!-- Clinical Performance (Blue Bg, White Font) -->
+                        <div 
+                            id="node-performance" 
+                            onclick="selectLibraryNode('performance')"
+                            class="absolute w-52 p-4 bg-blue-600 border border-blue-500 text-white rounded-md shadow-md cursor-pointer hover:shadow-lg transition-all z-10 hover:-translate-y-1"
+                        >
+                            <div class="flex items-center space-x-1.5 mb-1 text-white">
+                                <i data-lucide="activity" class="w-3.5 h-3.5"></i>
+                                <span class="text-[10px] font-bold uppercase tracking-wider">Clinical Performance</span>
+                            </div>
+                            <p id="node-preview-performance" class="text-[10px] text-blue-100 line-clamp-2 leading-relaxed">No study uploaded yet. Upload a document to map clinical performance metrics.</p>
+                        </div>
+
+                        <!-- Adverse Events (Red Bg, White Font) -->
+                        <div 
+                            id="node-adverse" 
+                            onclick="selectLibraryNode('adverse')"
+                            class="absolute w-52 p-4 bg-red-600 border border-red-500 text-white rounded-md shadow-md cursor-pointer hover:shadow-lg transition-all z-10 hover:-translate-y-1"
+                        >
+                            <div class="flex items-center space-x-1.5 mb-1 text-white">
+                                <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
+                                <span class="text-[10px] font-bold uppercase tracking-wider">Adverse Events</span>
+                            </div>
+                            <p id="node-preview-adverse" class="text-[10px] text-red-100 line-clamp-2 leading-relaxed">No study uploaded yet. Upload a document to map adverse events.</p>
+                        </div>
+
+                        <!-- Supporting Studies (Emerald Bg, White Font) -->
+                        <div 
+                            id="node-supporting" 
+                            onclick="selectLibraryNode('supporting')"
+                            class="absolute w-52 p-4 bg-emerald-600 border border-emerald-500 text-white rounded-md shadow-md cursor-pointer hover:shadow-lg transition-all z-10 hover:-translate-y-1"
+                        >
+                            <div class="flex items-center space-x-1.5 mb-1 text-white">
+                                <i data-lucide="book-marked" class="w-3.5 h-3.5"></i>
+                                <span class="text-[10px] font-bold uppercase tracking-wider">Supporting Studies</span>
+                            </div>
+                            <p id="node-preview-supporting" class="text-[10px] text-emerald-100 line-clamp-2 leading-relaxed">No study uploaded yet. Upload a document to map supporting references.</p>
+                        </div>
+
+                    </div>
+                </div>
+            </main>
+
+            <!-- Right Panel -->
+            <aside class="w-96 bg-white flex flex-col overflow-hidden flex-shrink-0" id="library-sidebar">
+                <div class="p-4 border-b border-neutral-100 bg-neutral-50/50 flex items-center justify-between">
+                    <div class="flex items-center space-x-2">
+                        <i data-lucide="info" class="w-4 h-4 text-black"></i>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-black">Workspace Inspector</h3>
+                    </div>
+                    <span id="library-active-category-badge" class="text-[9px] font-bold px-2 py-0.5 bg-neutral-100 rounded border uppercase text-neutral-600 tracking-wider">No Node Selection</span>
+                </div>
+
+                <div class="flex-1 overflow-y-auto p-4 space-y-5" id="library-details-container">
+                    <div class="text-center py-12 px-6">
+                        <div class="w-12 h-12 rounded-full bg-neutral-50 flex items-center justify-center mx-auto mb-3 border border-neutral-100">
+                            <i data-lucide="pointer" class="w-5 h-5 text-neutral-400"></i>
+                        </div>
+                        <h4 class="text-xs font-bold text-neutral-800">Explore Connected Findings</h4>
+                        <p class="text-[11px] text-neutral-400 mt-1 leading-normal">Click any surrounding satellite node on the visual grid whiteboard to dissect evidence details and ask focused follow-up questions.</p>
+                    </div>
+                </div>
+
+                <div class="p-3 border-t border-neutral-100 bg-neutral-50/50" id="library-action-container">
+                    <button 
+                        id="library-chat-transfer-btn"
+                        disabled
+                        onclick="transferLibraryContextToChat()"
+                        class="w-full py-2 bg-neutral-100 text-neutral-400 rounded text-xs font-bold cursor-not-allowed flex items-center justify-center space-x-2 transition-all"
+                    >
+                        <i data-lucide="message-square" class="w-4 h-4"></i>
+                        <span>Query Assistant About This Node</span>
+                    </button>
+                </div>
+            </aside>
+        </div>
+
+        <!-- VIEW 4: SETTINGS PAGE -->
+        <main id="settings-view" class="flex-1 bg-neutral-50/50 overflow-y-auto p-8 hidden">
+            <div class="max-w-3xl mx-auto w-full space-y-8">
+                
+                <div class="border-b border-neutral-200 pb-6">
+                    <h1 class="text-2xl font-bold tracking-tight text-black">Settings</h1>
+                    <p class="text-xs text-neutral-500 mt-1">Manage AI behavior variables, preferred citation layouts, and UI appearance configurations.</p>
+                </div>
+
+                <div class="space-y-6">
+                    <!-- Section 1: Appearance Themes -->
+                    <div class="bg-white border border-neutral-200 rounded p-6 shadow-sm">
+                        <div class="flex items-start justify-between">
+                            <div class="space-y-1">
+                                <h3 class="text-sm font-bold text-neutral-800 uppercase tracking-wider">Appearance Theme</h3>
+                                <p class="text-xs text-neutral-500">Toggle between the crisp Light theme or modern Midnight Dark layout.</p>
+                            </div>
+                            <div class="flex bg-neutral-100 rounded-md p-1">
+                                <button onclick="setTheme('light')" id="theme-btn-light" class="px-3 py-1.5 rounded text-xs font-bold transition-all bg-white text-black shadow-sm flex items-center space-x-1">
+                                    <i data-lucide="sun" class="w-3.5 h-3.5"></i>
+                                    <span>Light</span>
+                                </button>
+                                <button onclick="setTheme('dark')" id="theme-btn-dark" class="px-3 py-1.5 rounded text-xs font-bold transition-all text-neutral-500 hover:text-black flex items-center space-x-1">
+                                    <i data-lucide="moon" class="w-3.5 h-3.5"></i>
+                                    <span>Dark</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 2: Preferred Citation Styles -->
+                    <div class="bg-white border border-neutral-200 rounded p-6 shadow-sm">
+                        <div class="space-y-4">
+                            <div class="space-y-1">
+                                <h3 class="text-sm font-bold text-neutral-800 uppercase tracking-wider">Default Citation Style</h3>
+                                <p class="text-xs text-neutral-500">Select the formatting rules applied dynamically inside the RAG verification chatbot response links.</p>
+                            </div>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                <button onclick="setCitationStyle('apa')" id="citation-apa" class="p-3 rounded border text-center text-xs font-bold border-black bg-neutral-50">
+                                    APA 7th
+                                </button>
+                                <button onclick="setCitationStyle('ama')" id="citation-ama" class="p-3 rounded border text-center text-xs font-bold border-neutral-200 hover:border-neutral-400">
+                                    AMA 11th
+                                </button>
+                                <button onclick="setCitationStyle('harvard')" id="citation-harvard" class="p-3 rounded border text-center text-xs font-bold border-neutral-200 hover:border-neutral-400">
+                                    Harvard
+                                </button>
+                                <button onclick="setCitationStyle('vancouver')" id="citation-vancouver" class="p-3 rounded border text-center text-xs font-bold border-neutral-200 hover:border-neutral-400">
+                                    Vancouver (NLM)
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 3: AI Model Preferences -->
+                    <div class="bg-white border border-neutral-200 rounded p-6 shadow-sm">
+                        <div class="space-y-6">
+                            <div class="space-y-1 border-b border-neutral-100 pb-3">
+                                <h3 class="text-sm font-bold text-neutral-800 uppercase tracking-wider">AI Preference & Deployment Modes</h3>
+                                <p class="text-xs text-neutral-500">Fine-tune text compilation density and prompt variables sent to Gemini.</p>
+                            </div>
+                            
+                            <div class="space-y-2">
+                                <label class="block text-xs font-bold text-neutral-700 uppercase">AI Verbosity Level</label>
+                                <select id="settings-verbosity" onchange="updateVerbosity(this.value)" class="w-full text-xs p-2.5 border rounded focus:outline-none focus:border-black bg-neutral-50">
+                                    <option value="concise">Concise (Direct answers, focused strict proof links)</option>
+                                    <option value="balanced" selected>Balanced (Compiles overview of citations plus detailed analysis)</option>
+                                    <option value="detailed">Comprehensive (Deep logical decomposition of loaded publications)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+
+    </div>
+
+    <!-- CREATE FOLDER MODAL -->
+    <div id="folder-modal" class="hidden fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-4">
+        <div class="bg-white rounded max-w-md w-full p-6 shadow-xl border border-neutral-200">
+            <h3 class="text-sm font-bold text-black mb-2 flex items-center">
+                <i data-lucide="folder-plus" class="w-4 h-4 mr-1.5 text-neutral-700"></i>
+                Create Reading List Folder
+            </h3>
+            <p class="text-xs text-neutral-500 mb-4">
+                Define a custom category folder to organize your research papers.
+            </p>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-[10px] font-bold text-neutral-400 uppercase mb-1">Folder Name</label>
+                    <input id="folder-name-input" type="text" placeholder="e.g., Oncology, Cardiology, Neurology..." class="w-full text-xs p-2.5 border rounded focus:outline-none focus:border-black">
+                </div>
+            </div>
+            <div class="flex justify-end space-x-2 mt-6">
+                <button onclick="closeFolderModal()" class="px-3 py-1.5 text-xs border rounded text-neutral-600 hover:bg-neutral-50">Cancel</button>
+                <button onclick="submitCreateFolder()" class="px-3 py-1.5 text-xs bg-black text-white hover:bg-neutral-800 rounded font-semibold">Create Folder</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CREATE QUICK NOTE MODAL -->
+    <div id="note-modal" class="hidden fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-4">
+        <div class="bg-white rounded max-w-md w-full p-6 shadow-xl border border-neutral-200">
+            <h3 class="text-sm font-bold text-black mb-2 flex items-center">
+                <i data-lucide="edit-3" class="w-4 h-4 mr-1.5 text-neutral-700"></i>
+                Add Clinical Note
+            </h3>
+            <p class="text-xs text-neutral-500 mb-4">
+                Log quick clinical notes or highlights directly to your personal Dashboard database.
+            </p>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-[10px] font-bold text-neutral-400 uppercase mb-1">Note Title</label>
+                    <input id="note-title-input" type="text" placeholder="e.g., Clinical Trial Insights" class="w-full text-xs p-2.5 border rounded focus:outline-none focus:border-black">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-neutral-400 uppercase mb-1">Content</label>
+                    <textarea id="note-content-input" rows="4" placeholder="Type notes here..." class="w-full text-xs p-2.5 border rounded focus:outline-none focus:border-black resize-none"></textarea>
+                </div>
+            </div>
+            <div class="flex justify-end space-x-2 mt-6">
+                <button onclick="closeNoteModal()" class="px-3 py-1.5 text-xs border rounded text-neutral-600 hover:bg-neutral-50">Cancel</button>
+                <button onclick="submitNewNote()" class="px-3 py-1.5 text-xs bg-black text-white hover:bg-neutral-800 rounded font-semibold">Save Note</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- VIEW QUICK NOTE MODAL -->
+    <div id="view-note-modal" class="hidden fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-4">
+        <div class="bg-white rounded max-w-md w-full p-6 shadow-xl border border-neutral-200">
+            <div class="flex items-center justify-between border-b pb-3 mb-4">
+                <h3 id="view-note-title" class="text-sm font-bold text-black flex items-center">
+                    <i data-lucide="sticky-note" class="w-4 h-4 mr-1.5 text-neutral-700"></i>
+                    Note View
+                </h3>
+                <span id="view-note-date" class="text-[9px] text-neutral-400">Date Logged</span>
+            </div>
+            <div class="space-y-3 max-h-96 overflow-y-auto">
+                <p id="view-note-content" class="text-xs text-neutral-700 leading-relaxed whitespace-pre-wrap"></p>
+            </div>
+            <div class="flex justify-end mt-6">
+                <button onclick="closeViewNoteModal()" class="px-4 py-1.5 text-xs bg-black text-white hover:bg-neutral-800 rounded font-semibold">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SHARE WORKSPACE MODAL -->
+    <div id="share-modal" class="hidden fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-4">
+        <div class="bg-white rounded max-w-md w-full p-6 shadow-xl border border-neutral-200">
+            <h3 class="text-sm font-bold text-black mb-2 flex items-center">
+                <i data-lucide="share-2" class="w-4 h-4 mr-1.5 text-neutral-800"></i>
+                Share Study Report
+            </h3>
+            <p class="text-xs text-neutral-500 mb-4">
+                Generate share links or clinical summaries containing active annotations and citations.
+            </p>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-[10px] font-bold text-neutral-400 uppercase mb-1">Secure Shareable Link</label>
+                    <div class="flex items-center space-x-1">
+                        <input id="share-link-input" type="text" class="flex-1 text-xs p-2 border rounded bg-neutral-50 text-neutral-700 focus:outline-none" readonly>
+                        <button onclick="copyShareLinkToClipboard()" class="px-3 py-2 bg-black text-white rounded text-xs hover:bg-neutral-800 font-semibold">Copy</button>
+                    </div>
+                </div>
+            </div>
+            <div class="flex justify-end mt-6">
+                <button onclick="closeShareModal()" class="px-4 py-1.5 text-xs border rounded text-neutral-600 hover:bg-neutral-50">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CORRECTION DIALOG MODAL -->
+    <div id="correction-modal" class="hidden fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-4">
+        <div class="bg-white rounded max-w-md w-full p-6 shadow-xl border border-neutral-200">
+            <h3 class="text-sm font-bold text-black mb-2 flex items-center">
+                <i data-lucide="edit-3" class="w-4 h-4 mr-1.5 text-neutral-700"></i>
+                Submit Context Correction Override
+            </h3>
+            <p class="text-xs text-neutral-500 mb-4">
+                Define a correction context override. This text will be permanently embedded inside system prompts to ensure accurate subsequent generations.
+            </p>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-[10px] font-bold text-neutral-400 uppercase mb-1">Target Query</label>
+                    <input id="correction-target-claim" type="text" class="w-full text-xs p-2 border rounded bg-neutral-50 text-neutral-700 focus:outline-none" readonly>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-neutral-400 uppercase mb-1">Verified Fact</label>
+                    <textarea id="correction-text-input" rows="3" placeholder="Enter corrected scientific fact or figures..." class="w-full text-xs p-2 border rounded focus:outline-none focus:border-black"></textarea>
+                </div>
+            </div>
+            <div class="flex justify-end space-x-2 mt-6">
+                <button onclick="closeCorrectionModal()" class="px-3 py-1.5 text-xs border rounded text-neutral-600 hover:bg-neutral-50">Cancel</button>
+                <button onclick="submitContextCorrection()" class="px-3 py-1.5 text-xs bg-black text-white hover:bg-neutral-800 rounded font-semibold">Apply Fix</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST MESSAGE BOX -->
+    <div id="toast-notification" class="hidden opacity-0 fixed bottom-5 left-5 bg-black text-white text-xs px-4 py-3 rounded shadow-xl z-[100] flex items-center space-x-2 transition-all duration-300 border border-neutral-800">
+        <i data-lucide="info" class="w-4 h-4 text-neutral-300" id="toast-icon"></i>
+        <span id="toast-text" class="font-medium">Notification triggered</span>
+    </div>
+
+    <!-- APPLICATION SCRIPTS -->
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        // API Credentials
+        let geminiApiKey = "";
+        let isApiConnected = false;
+
+        // Settings State
+        let userSettings = {
+            theme: 'light',
+            citationStyle: 'apa',
+            verbosity: 'balanced',
+            model: 'gemini-2.5-flash'
+        };
+
+        // Active State of App Toggles
+        let currentView = 'home'; // 'home' | 'studio' | 'library' | 'settings'
+        let activeLibraryCategory = null; 
+
+        // Workspace elements arrays
+        let readingFolders = [{id: 'f1', name: 'General'}];
+        let workspaceNotes = [];
+        let documentsList = [];
+        let documentsComments = {};
+        let systemCorrections = [];
+        let feedbackLogs = [];
+        let activeDocumentId = null;
+
+        // Render Parameters
+        let zoomLevel = 100;
+        let pdfScale = 1.2;
+        let currentPdfDoc = null;
+        let currentPdfPageNum = 1;
+
+        // Evidence Library Mindmap Data Store (Template Configured)
+        let libraryMapData = {
+            claims: {
+                title: "Claims",
+                badge: "Factual Claims",
+                color: "text-indigo-500 border-indigo-400 bg-indigo-50/10",
+                description: "Synthesized core assertions, propositions, and target benchmarks extracted from the source documents.",
+                items: [
+                    { label: "No study uploaded yet", text: "Please upload a study in the Research Studio to extract claims." }
+                ]
+            },
+            benefits: {
+                title: "Benefits",
+                badge: "Therapeutic Gains",
+                color: "text-teal-500 border-teal-400 bg-teal-50/10",
+                description: "Identified positive outcomes, efficacy margins, or dynamic improvement indicators.",
+                items: [
+                    { label: "No study uploaded yet", text: "Please upload a study in the Research Studio to extract benefits." }
+                ]
+            },
+            population: {
+                title: "Patient Population",
+                badge: "Demographics & Cohorts",
+                color: "text-fuchsia-500 border-fuchsia-400 bg-fuchsia-50/10",
+                description: "Target demographic data, cohort characteristics, inclusion parameters, and cohort profiles.",
+                items: [
+                    { label: "No study uploaded yet", text: "Please upload a study in the Research Studio to extract patient population parameters." }
+                ]
+            },
+            safety: {
+                title: "Safety",
+                badge: "Tolerance Profile",
+                color: "text-amber-500 border-amber-400 bg-amber-50/10",
+                description: "Tolerability profiles, biological clearances, safety indices, and vital metrics analyzed.",
+                items: [
+                    { label: "No study uploaded yet", text: "Please upload a study in the Research Studio to extract safety parameters." }
+                ]
+            },
+            performance: {
+                title: "Clinical Performance",
+                badge: "Efficacy & Dynamics",
+                color: "text-blue-500 border-blue-400 bg-blue-50/10",
+                description: "Performance metrics, functional markers, kinetics, dynamic activity profiles, or overall trial outcomes.",
+                items: [
+                    { label: "No study uploaded yet", text: "Please upload a study in the Research Studio to extract clinical performance metrics." }
+                ]
+            },
+            adverse: {
+                title: "Adverse Events",
+                badge: "Tox & Complications",
+                color: "text-rose-500 border-rose-400 bg-rose-50/10",
+                description: "Documented complications, toxicities, side effects, or negative clinical events recorded in studies.",
+                items: [
+                    { label: "No study uploaded yet", text: "Please upload a study in the Research Studio to extract adverse event metrics." }
+                ]
+            },
+            supporting: {
+                title: "Supporting Studies",
+                badge: "Clinical Bibliography",
+                color: "text-emerald-500 border-emerald-400 bg-emerald-50/10",
+                description: "Bibliographical references, independent retrospective validations, databases, and supporting material.",
+                items: [
+                    { label: "No study uploaded yet", text: "Please upload a study in the Research Studio to extract supporting references." }
+                ]
+            }
+        };
+
+        // Toast message engine
+        function showToast(message, isError = false) {
+            const toast = document.getElementById("toast-notification");
+            const icon = document.getElementById("toast-icon");
+            const text = document.getElementById("toast-text");
+            
+            text.textContent = message;
+            if (isError) {
+                toast.classList.add("border-red-500", "bg-neutral-900");
+                icon.setAttribute("data-lucide", "alert-triangle");
+                icon.className = "w-4 h-4 text-red-500";
+            } else {
+                toast.classList.remove("border-red-500");
+                icon.setAttribute("data-lucide", "info");
+                icon.className = "w-4 h-4 text-emerald-400";
+            }
+            
+            lucide.createIcons();
+            toast.classList.remove("hidden", "opacity-0");
+            toast.classList.add("opacity-100");
+            
+            setTimeout(() => {
+                toast.classList.add("opacity-0");
+                setTimeout(() => toast.classList.add("hidden"), 300);
+            }, 3500);
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            lucide.createIcons();
+            document.getElementById("api-key-input").value = geminiApiKey;
+            
+            // Set dynamic baseline view
+            setViewMode('home');
+            
+            // Render layouts
+            renderDashboardFolders();
+            renderNotes();
+            renderFolderTree();
+            updateStatusIndicator();
+            updateDashboardAnalytics();
+
+            // Wire resize event listener for Evidence Library SVG overlays
+            window.addEventListener('resize', positionLibraryNodes);
+        });
+
+        // Update dashboard numeric cards
+        function updateDashboardAnalytics() {
+            const savedCount = documentsList.length;
+            const statsSaved = document.getElementById("stats-saved-studies");
+            if (statsSaved) statsSaved.textContent = savedCount;
+
+            const statsWeekly = document.getElementById("stats-weekly-research");
+            if (statsWeekly) statsWeekly.textContent = `${12 + (savedCount * 2)} sessions`;
+
+            const statsMonthly = document.getElementById("stats-monthly-research");
+            if (statsMonthly) statsMonthly.textContent = `${42 + (savedCount * 3)} sessions`;
+        }
+
+        // Swap visual views cleanly via DOM toggle
+        function setViewMode(view) {
+            currentView = view;
+            
+            const homeView = document.getElementById("home-view");
+            const studioView = document.getElementById("studio-view");
+            const libraryView = document.getElementById("library-view");
+            const settingsView = document.getElementById("settings-view");
+            
+            const btnHome = document.getElementById("nav-home");
+            const btnStudio = document.getElementById("nav-studio");
+            const btnLibrary = document.getElementById("nav-library");
+            const btnSettings = document.getElementById("nav-settings");
+
+            // Hide all views first
+            homeView.classList.add("hidden");
+            studioView.classList.add("hidden");
+            libraryView.classList.add("hidden");
+            settingsView.classList.add("hidden");
+
+            // Reset navigation links to state on dark header
+            btnHome.className = "px-3 py-1 rounded transition-all text-neutral-400 hover:text-white flex items-center space-x-1.5";
+            btnStudio.className = "px-3 py-1 rounded transition-all text-neutral-400 hover:text-white flex items-center space-x-1.5";
+            btnLibrary.className = "px-3 py-1 rounded transition-all text-neutral-400 hover:text-white flex items-center space-x-1.5";
+            btnSettings.className = "px-3 py-1 rounded transition-all text-neutral-400 hover:text-white flex items-center space-x-1.5";
+
+            if (view === 'home') {
+                homeView.classList.remove("hidden");
+                btnHome.className = "px-3 py-1 rounded transition-all bg-white text-neutral-950 shadow-sm flex items-center space-x-1.5";
+                renderDashboardFolders();
+                renderNotes();
+                updateDashboardAnalytics();
+            } else if (view === 'studio') {
+                studioView.classList.remove("hidden");
+                btnStudio.className = "px-3 py-1 rounded transition-all bg-white text-neutral-950 shadow-sm flex items-center space-x-1.5";
+                renderFolderTree();
+            } else if (view === 'library') {
+                libraryView.classList.remove("hidden");
+                btnLibrary.className = "px-3 py-1 rounded transition-all bg-white text-neutral-950 shadow-sm flex items-center space-x-1.5";
+                // Trigger coordinate mapping inside Canvas
+                setTimeout(positionLibraryNodes, 50);
+            } else if (view === 'settings') {
+                settingsView.classList.remove("hidden");
+                btnSettings.className = "px-3 py-1 rounded transition-all bg-white text-neutral-950 shadow-sm flex items-center space-x-1.5";
+            }
+        }
+
+        function setTheme(theme) {
+            const btnLight = document.getElementById("theme-btn-light");
+            const btnDark = document.getElementById("theme-btn-dark");
+            
+            userSettings.theme = theme;
+
+            if (theme === 'dark') {
+                document.body.classList.add("dark-mode");
+                btnDark.className = "px-3 py-1.5 rounded text-xs font-bold transition-all bg-white text-black shadow-sm flex items-center space-x-1";
+                btnLight.className = "px-3 py-1.5 rounded text-xs font-bold transition-all text-neutral-500 hover:text-black flex items-center space-x-1";
+                showToast("Dark Mode theme enabled.");
+            } else {
+                document.body.classList.remove("dark-mode");
+                btnLight.className = "px-3 py-1.5 rounded text-xs font-bold transition-all bg-white text-black shadow-sm flex items-center space-x-1";
+                btnDark.className = "px-3 py-1.5 rounded text-xs font-bold transition-all text-neutral-500 hover:text-black flex items-center space-x-1";
+                showToast("Light Mode theme enabled.");
+            }
+            lucide.createIcons();
+            // Re-draw connection lines in case background changed
+            if (currentView === 'library') {
+                positionLibraryNodes();
+            }
+        }
+
+        function setCitationStyle(style) {
+            const buttons = ['apa', 'ama', 'harvard', 'vancouver'];
+            buttons.forEach(b => {
+                const el = document.getElementById(`citation-${b}`);
+                if (b === style) {
+                    el.className = "p-3 rounded border text-center text-xs font-bold border-black bg-neutral-50";
+                } else {
+                    el.className = "p-3 rounded border text-center text-xs font-bold border-neutral-200 hover:border-neutral-400";
+                }
+            });
+
+            userSettings.citationStyle = style;
+            showToast(`Preferred citation style updated to ${style.toUpperCase()}.`);
+        }
+
+        function updateVerbosity(level) {
+            userSettings.verbosity = level;
+            showToast(`AI analysis verbosity updated to "${level}".`);
+        }
+
+        function toggleApiKeyVisibility() {
+            const input = document.getElementById("api-key-input");
+            const eye = document.getElementById("eye-icon");
+            if (input.type === "password") {
+                input.type = "text";
+                eye.setAttribute("data-lucide", "eye-off");
+            } else {
+                input.type = "password";
+                eye.setAttribute("data-lucide", "eye");
+            }
+            lucide.createIcons();
+        }
+
+        async function connectApiKey() {
+            const val = document.getElementById("api-key-input").value.trim();
+            if (!val) {
+                showToast("Please input a valid API Key first!", true);
+                return;
+            }
+
+            geminiApiKey = val;
+            
+            const statusDot = document.getElementById("api-status-dot");
+            const statusText = document.getElementById("api-status-text");
+            statusDot.className = "w-2.5 h-2.5 rounded-full bg-amber-500 pulse-active";
+            statusText.textContent = "Connecting...";
+
+            try {
+                const testResult = await performGeminiCall(
+                    "Ping test! Output only the word 'ACTIVE' if you receive this properly.",
+                    "You are a helpful ping test system.",
+                    true // skip RAG context wrapping
+                );
+
+                if (testResult && testResult.trim() === 'ACTIVE') {
+                    isApiConnected = true;
+                    statusDot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500 pulse-active";
+                    statusText.textContent = "Connected & Active";
+                    
+                    appendSystemChatMessage("EvidentiaAI successfully validated API authorization. Model is ready to evaluate uploaded studies.", "System Authenticator");
+                    showToast("Gemini connected successfully.");
+                } else {
+                    throw new Error("Invalid response received from endpoint.");
+                }
+            } catch (err) {
+                isApiConnected = false;
+                statusDot.className = "w-2.5 h-2.5 rounded-full bg-red-500";
+                statusText.textContent = "Error / Denied";
+                showToast(`API Connection Failed: ${err.message}`, true);
+            }
+        }
+
+        function updateStatusIndicator() {
+            const statusDot = document.getElementById("api-status-dot");
+            const statusText = document.getElementById("api-status-text");
+            if (isApiConnected) {
+                statusDot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500 pulse-active";
+                statusText.textContent = "Connected & Active";
+            } else {
+                statusDot.className = "w-2.5 h-2.5 rounded-full bg-red-500";
+                statusText.textContent = "Disconnected";
+            }
+        }
+
+        function promptCreateFolder() {
+            document.getElementById("folder-name-input").value = "";
+            document.getElementById("folder-modal").classList.remove("hidden");
+            setTimeout(() => {
+                document.getElementById("folder-name-input").focus();
+            }, 50);
+        }
+
+        function closeFolderModal() {
+            document.getElementById("folder-modal").classList.add("hidden");
+        }
+
+        function submitCreateFolder() {
+            const input = document.getElementById("folder-name-input");
+            const folderName = input.value.trim();
+            
+            if (folderName === "") {
+                showToast("Folder name cannot be empty.", true);
+                return;
+            }
+
+            const newId = "folder-" + Date.now();
+            readingFolders.push({
+                id: newId,
+                name: folderName,
+                papers: []
+            });
+
+            document.getElementById("folder-modal").classList.add("hidden");
+            showToast(`Created folder: "${folderName}"`);
+            renderDashboardFolders();
+            renderFolderTree();
+            updateFolderSelectionDropdowns();
+        }
+
+        function renderDashboardFolders() {
+            const grid = document.getElementById("dashboard-folders-grid");
+            grid.innerHTML = "";
+
+            if (readingFolders.length === 0) {
+                grid.innerHTML = `
+                    <div class="border border-dashed border-neutral-200 rounded p-6 text-center">
+                        <p class="text-xs text-neutral-400">No active reading lists. Click above to add folders.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            readingFolders.forEach(folder => {
+                const folderPapers = documentsList.filter(p => p.folderId === folder.id);
+                const card = document.createElement("div");
+                card.className = "p-3.5 border border-neutral-100 bg-neutral-50 rounded flex items-center justify-between hover:border-black transition-all";
+                card.innerHTML = `
+                    <div class="flex items-center space-x-3 min-w-0">
+                        <i data-lucide="folder" class="w-4 h-4 text-neutral-500 flex-shrink-0"></i>
+                        <div class="min-w-0">
+                            <span class="block text-xs font-bold text-neutral-800 uppercase tracking-wider truncate">${folder.name}</span>
+                            <span class="block text-[10px] text-neutral-400 mt-0.5">${folderPapers.length} studies loaded</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <button onclick="setViewMode('studio'); openFolderInSidebar('${folder.id}')" class="text-[11px] font-bold text-black hover:underline px-2 py-1 bg-white border border-neutral-200 rounded font-sans">Open</button>
+                        <button onclick="deleteFolder('${folder.id}')" class="text-neutral-400 hover:text-red-600 transition-colors">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        function deleteFolder(folderId) {
+            documentsList = documentsList.filter(p => p.folderId !== folderId);
+            readingFolders = readingFolders.filter(f => f.id !== folderId);
+            showToast("Reading list folder deleted along with nested studies.");
+            renderDashboardFolders();
+            renderFolderTree();
+            updateFolderSelectionDropdowns();
+            updateDashboardAnalytics();
+        }
+
+        function openNoteModal() {
+            document.getElementById("note-title-input").value = "";
+            document.getElementById("note-content-input").value = "";
+            document.getElementById("note-modal").classList.remove("hidden");
+        }
+
+        function closeNoteModal() {
+            document.getElementById("note-modal").classList.add("hidden");
+        }
+
+        function submitNewNote() {
+            const titleInput = document.getElementById("note-title-input");
+            const contentInput = document.getElementById("note-content-input");
+            const title = titleInput.value.trim();
+            const content = contentInput.value.trim();
+
+            if (!title || !content) {
+                showToast("Please provide both a title and content.", true);
+                return;
+            }
+
+            const newNote = {
+                id: 'note-' + Date.now(),
+                title: title,
+                content: content,
+                date: new Date().toLocaleDateString()
+            };
+
+            workspaceNotes.push(newNote);
+            titleInput.value = "";
+            contentInput.value = "";
+            closeNoteModal();
+            showToast(`Note "${title}" added to notes folder.`);
+            renderNotes();
+        }
+
+        function viewNote(id) {
+            const note = workspaceNotes.find(n => n.id === id);
+            if (!note) return;
+
+            document.getElementById("view-note-title").textContent = note.title;
+            document.getElementById("view-note-date").textContent = note.date;
+            document.getElementById("view-note-content").textContent = note.content;
+            document.getElementById("view-note-modal").classList.remove("hidden");
+        }
+
+        function closeViewNoteModal() {
+            document.getElementById("view-note-modal").classList.add("hidden");
+        }
+
+        function deleteNote(id) {
+            workspaceNotes = workspaceNotes.filter(n => n.id !== id);
+            showToast("Note deleted from notes folder.");
+            renderNotes();
+        }
+
+        function renderNotes() {
+            const container = document.getElementById("notes-folders-grid");
+            container.innerHTML = "";
+
+            if (workspaceNotes.length === 0) {
+                container.className = "block w-full";
+                container.innerHTML = `
+                    <div class="border border-dashed border-neutral-200 rounded p-6 text-center">
+                        <p class="text-xs text-neutral-400">No logs or clinical notes recorded. Click above to add notes.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.className = "grid grid-cols-1 sm:grid-cols-2 gap-4";
+
+            workspaceNotes.forEach(n => {
+                const card = document.createElement("div");
+                card.className = "p-3 bg-neutral-50 border border-neutral-100 hover:border-black rounded flex flex-col justify-between transition-all cursor-pointer";
+                card.onclick = () => viewNote(n.id);
+                card.innerHTML = `
+                    <div>
+                        <span class="block text-[11px] font-bold text-neutral-800 truncate uppercase tracking-wider">${n.title}</span>
+                        <p class="text-[11px] text-neutral-500 line-clamp-2 mt-1 leading-relaxed">${n.content}</p>
+                    </div>
+                    <div class="flex items-center justify-between border-t border-neutral-100 pt-2 mt-3 text-[9px] text-neutral-400 font-sans">
+                        <span>${n.date}</span>
+                        <button onclick="event.stopPropagation(); deleteNote('${n.id}')" class="text-neutral-400 hover:text-red-600 transition-colors">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        function renderFolderTree() {
+            const container = document.getElementById("folder-tree-container");
+            container.innerHTML = "";
+
+            document.getElementById("doc-counter-studio").textContent = `${documentsList.length} loaded`;
+
+            if (readingFolders.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 px-2 border border-dashed border-neutral-100 rounded bg-neutral-50/50">
+                        <p class="text-[10px] text-neutral-400 italic font-medium">No Reading Folders</p>
+                        <button onclick="promptCreateFolder()" class="mt-2 text-[10px] text-black hover:underline font-bold flex items-center justify-center mx-auto">
+                            <i data-lucide="plus" class="w-3 h-3 mr-1"></i> Create Folder
+                        </button>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            readingFolders.forEach(folder => {
+                const folderPapers = documentsList.filter(p => p.folderId === folder.id);
+                
+                const folderEl = document.createElement("div");
+                folderEl.className = "mb-2";
+                folderEl.id = `sidebar-folder-${folder.id}`;
+
+                folderEl.innerHTML = `
+                    <div class="flex items-center justify-between p-1.5 rounded hover:bg-neutral-50 cursor-pointer text-xs font-bold text-neutral-800" onclick="toggleFolderCollapse('${folder.id}')">
+                        <div class="flex items-center space-x-2 min-w-0">
+                            <i data-lucide="folder" class="w-4 h-4 text-neutral-500" id="icon-folder-${folder.id}"></i>
+                            <span class="truncate uppercase tracking-wider text-[10px]">${folder.name}</span>
+                        </div>
+                        <span class="text-[9px] text-neutral-400 font-sans px-1.5 py-0.2 bg-neutral-100 rounded">${folderPapers.length}</span>
+                    </div>
+                    
+                    <div id="nested-papers-${folder.id}" class="pl-4 mt-1 space-y-1 block">
+                        <!-- Studies nested loaded here -->
+                    </div>
+                `;
+
+                const nestedContainer = folderEl.querySelector(`#nested-papers-${folder.id}`);
+                
+                if (folderPapers.length === 0) {
+                    nestedContainer.innerHTML = `<span class="text-[9px] text-neutral-400 italic block py-1 pl-2">Folder empty</span>`;
+                } else {
+                    folderPapers.forEach(doc => {
+                        const isSelected = activeDocumentId === doc.id;
+                        const docEl = document.createElement("div");
+                        docEl.className = `p-1.5 border rounded cursor-pointer transition-all ${
+                            isSelected ? 'border-black bg-neutral-50 shadow-sm' : 'border-neutral-100 hover:border-neutral-300 bg-white'
+                        }`;
+
+                        docEl.innerHTML = `
+                            <div class="flex items-start justify-between space-x-1" onclick="selectActiveDocument('${doc.id}'); event.stopPropagation();">
+                                <div class="flex-1 min-w-0">
+                                    <span class="block text-[11px] font-semibold text-neutral-800 truncate" title="${doc.title}">${doc.title}</span>
+                                    <span class="block text-[8px] text-neutral-400 truncate mt-0.5">${doc.authors}</span>
+                                </div>
+                                <button onclick="event.stopPropagation(); removeDocument('${doc.id}')" class="text-neutral-300 hover:text-red-600 p-0.5">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        `;
+                        nestedContainer.appendChild(docEl);
+                    });
+                }
+
+                container.appendChild(folderEl);
+            });
+
+            lucide.createIcons();
+            updateFolderSelectionDropdowns();
+            updateDashboardAnalytics();
+        }
+
+        function toggleFolderCollapse(folderId) {
+            const nested = document.getElementById(`nested-papers-${folderId}`);
+            const icon = document.getElementById(`icon-folder-${folderId}`);
+            if (!nested) return;
+            
+            if (nested.classList.contains("hidden")) {
+                nested.classList.remove("hidden");
+                nested.classList.add("block");
+                icon.setAttribute("data-lucide", "folder");
+            } else {
+                nested.classList.remove("block");
+                nested.classList.add("hidden");
+                icon.setAttribute("data-lucide", "folder-closed");
+            }
+            lucide.createIcons();
+        }
+
+        function openFolderInSidebar(folderId) {
+            const nested = document.getElementById(`nested-papers-${folderId}`);
+            if (nested && nested.classList.contains("hidden")) {
+                toggleFolderCollapse(folderId);
+            }
+        }
+
+        function updateFolderSelectionDropdowns() {
+            const dropdown = document.getElementById("folder-select-dropdown");
+            if (!dropdown) return;
+
+            dropdown.innerHTML = "";
+            readingFolders.forEach(folder => {
+                const opt = document.createElement("option");
+                opt.value = folder.id;
+                opt.textContent = `Folder: ${folder.name}`;
+                dropdown.appendChild(opt);
+            });
+        }
+
+        function moveCurrentDocToFolder(folderId) {
+            if (!activeDocumentId) return;
+            const doc = documentsList.find(d => d.id === activeDocumentId);
+            if (!doc) return;
+
+            doc.folderId = folderId;
+            showToast(`Moved study to folder: "${readingFolders.find(f => f.id === folderId).name}"`);
+            renderFolderTree();
+        }
+
+        function selectActiveDocument(id) {
+            activeDocumentId = id;
+            const doc = documentsList.find(d => d.id === id);
+            if (!doc) return;
+
+            zoomLevel = 100;
+            document.getElementById("zoom-label").textContent = "100%";
+            document.getElementById("viewport-empty-state").classList.add("hidden");
+            
+            document.getElementById("current-viewer-title").textContent = doc.title;
+            document.getElementById("viewer-title").textContent = doc.title;
+            document.getElementById("viewer-journal").textContent = doc.journal || "CLINICAL RESEARCH DATABASE";
+            document.getElementById("viewer-authors").textContent = doc.authors;
+            document.getElementById("viewer-page-indicator").textContent = `Page 1 of ${doc.pages.length}`;
+
+            document.getElementById("doc-folder-assigner").classList.remove("hidden");
+            document.getElementById("folder-select-dropdown").value = doc.folderId;
+
+            if (doc.arrayBuffer) {
+                document.getElementById("viewer-mode-toggle").classList.remove("hidden");
+                document.getElementById("pdf-pagination-controls").classList.remove("hidden");
+                currentPdfPageNum = 1;
+
+                showViewerLoading(true);
+                pdfjsLib.getDocument({ data: doc.arrayBuffer.slice(0) }).promise.then(pdf => {
+                    currentPdfDoc = pdf;
+                    renderPdfPage(currentPdfPageNum);
+                    setViewerMode('pdf'); 
+                    showViewerLoading(false);
+                }).catch(err => {
+                    console.error("PDF canvas render error: ", err);
+                    setViewerMode('text');
+                    showViewerLoading(false);
+                });
+            } else {
+                currentPdfDoc = null;
+                document.getElementById("viewer-mode-toggle").classList.add("hidden");
+                document.getElementById("pdf-pagination-controls").classList.add("hidden");
+                setViewerMode('text'); 
+            }
+
+            const contentContainer = document.getElementById("viewer-content");
+            contentContainer.innerHTML = "";
+
+            doc.pages.forEach((page, pageIdx) => {
+                page.paragraphs.forEach((p, paraIdx) => {
+                    const blockId = `para-${pageIdx}-${paraIdx}`;
+                    const pEl = document.createElement("p");
+                    pEl.id = blockId;
+                    pEl.className = "p-1.5 rounded transition-all duration-200 hover:bg-neutral-100/50 relative";
+                    pEl.innerHTML = `
+                        <span class="text-[9px] text-neutral-400 absolute -left-7 top-2 text-right w-5 select-none">[P${pageIdx+1}:S${paraIdx+1}]</span>
+                        <span class="selectable-paragraph">${p}</span>
+                    `;
+                    contentContainer.appendChild(pEl);
+                });
+            });
+
+            renderCommentsList();
+            renderFolderTree();
+        }
+
+        function setViewerMode(mode) {
+            const sheet = document.getElementById("viewer-sheet");
+            const canvasContainer = document.getElementById("pdf-render-container");
+            const btnPdf = document.getElementById("toggle-pdf-mode");
+            const btnText = document.getElementById("toggle-text-mode");
+            const pagination = document.getElementById("pdf-pagination-controls");
+
+            if (mode === 'pdf') {
+                sheet.classList.add("hidden");
+                canvasContainer.classList.remove("hidden");
+                if (pagination && currentPdfDoc) pagination.classList.remove("hidden");
+                btnPdf.className = "px-2.5 py-1 rounded bg-white text-black shadow-sm border border-neutral-200 font-bold transition-all";
+                btnText.className = "px-2.5 py-1 rounded text-neutral-500 hover:text-black font-semibold transition-all";
+            } else {
+                sheet.classList.remove("hidden");
+                canvasContainer.classList.add("hidden");
+                if (pagination) pagination.classList.add("hidden");
+                btnPdf.className = "px-2.5 py-1 rounded text-neutral-500 hover:text-black font-semibold transition-all";
+                btnText.className = "px-2.5 py-1 rounded bg-white text-black shadow-sm border border-neutral-200 font-bold transition-all";
+            }
+        }
+
+        async function renderPdfPage(pageNum) {
+            if (!currentPdfDoc) return;
+            try {
+                const page = await currentPdfDoc.getPage(pageNum);
+                const canvas = document.getElementById("pdf-render-canvas");
+                const ctx = canvas.getContext("2d");
+                
+                const viewport = page.getViewport({ scale: pdfScale * (zoomLevel / 100) });
+                canvas.height = viewport.height;
+                canvas.width = viewport.width;
+                
+                const renderContext = {
+                    canvasContext: ctx,
+                    viewport: viewport
+                };
+                
+                await page.render(renderContext).promise;
+                document.getElementById("pdf-page-num").textContent = `${pageNum} / ${currentPdfDoc.numPages}`;
+            } catch (err) {
+                console.error("Visual render exception occurred: ", err);
+            }
+        }
+
+        function changePdfPage(direction) {
+            if (!currentPdfDoc) return;
+            let newPage = currentPdfPageNum + direction;
+            if (newPage >= 1 && newPage <= currentPdfDoc.numPages) {
+                currentPdfPageNum = newPage;
+                renderPdfPage(currentPdfPageNum);
+            }
+        }
+
+        function removeDocument(id) {
+            documentsList = documentsList.filter(d => d.id !== id);
+            if (activeDocumentId === id) {
+                activeDocumentId = null;
+                document.getElementById("viewer-sheet").classList.add("hidden");
+                document.getElementById("pdf-render-container").classList.add("hidden");
+                document.getElementById("viewer-mode-toggle").classList.add("hidden");
+                document.getElementById("pdf-pagination-controls").classList.add("hidden");
+                document.getElementById("doc-folder-assigner").classList.add("hidden");
+                document.getElementById("viewport-empty-state").classList.remove("hidden");
+                document.getElementById("current-viewer-title").textContent = "No Document Selected";
+            }
+            renderFolderTree();
+        }
+
+        function showViewerLoading(show) {
+            const loader = document.getElementById("viewer-loading");
+            if (show) {
+                loader.classList.remove("hidden");
+            } else {
+                loader.classList.add("hidden");
+            }
+        }
+
+        async function extractTextFromPdf(arrayBuffer) {
+            const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer.slice(0) });
+            const pdf = await loadingTask.promise;
+            let pages = [];
+
+            for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const textContent = await page.getTextContent();
+                
+                let lastY = null;
+                let paragraph = "";
+                let paragraphs = [];
+                
+                for (let item of textContent.items) {
+                    if (lastY !== null && Math.abs(item.transform[5] - lastY) > 12) {
+                        if (paragraph.trim().length > 0) {
+                            paragraphs.push(paragraph.trim());
+                        }
+                        paragraph = "";
+                    }
+                    paragraph += item.str + " ";
+                    lastY = item.transform[5];
+                }
+                if (paragraph.trim().length > 0) {
+                    paragraphs.push(paragraph.trim());
+                }
+
+                pages.push({
+                    number: i,
+                    paragraphs: paragraphs.length > 0 ? paragraphs : ["No readable text found on this page."]
+                });
+            }
+            return pages;
+        }
+
+        async function handleFileSelected(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (readingFolders.length === 0) {
+                showToast("Please create at least one reading list folder first!", true);
+                return;
+            }
+
+            const docId = 'doc-' + Date.now();
+            let newDoc = {
+                id: docId,
+                folderId: readingFolders[0].id,
+                title: file.name,
+                authors: "User Uploaded Clinical Data",
+                journal: "LOCAL WORKSPACE FILE",
+                arrayBuffer: null,
+                pages: []
+            };
+
+            if (file.type === "application/pdf" || file.name.endsWith(".pdf")) {
+                showViewerLoading(true);
+                try {
+                    const arrayBuffer = await file.arrayBuffer();
+                    newDoc.arrayBuffer = arrayBuffer;
+                    
+                    const parsedPages = await extractTextFromPdf(arrayBuffer);
+                    newDoc.pages = parsedPages;
+                    
+                    documentsList.push(newDoc);
+                    renderFolderTree();
+                    selectActiveDocument(docId);
+                    showToast("PDF study loaded and indexed successfully.");
+                    
+                    // Automatically trigger background mindmap synthesis of loaded content
+                    setTimeout(() => {
+                        buildEvidenceMap();
+                    }, 500);
+                } catch (err) {
+                    console.error("PDF parsing error: ", err);
+                    showToast("Error parsing PDF text layers: " + err.message, true);
+                    newDoc.pages = [{ number: 1, paragraphs: ["[PDF parsed incorrectly or encrypted. Direct rendering viewport fallback only.]"] }];
+                    documentsList.push(newDoc);
+                    renderFolderTree();
+                    selectActiveDocument(docId);
+                } finally {
+                    showViewerLoading(false);
+                }
+            } else {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const text = e.target.result;
+                    const cleanParagraphs = text.split("\n\n").map(p => p.trim()).filter(p => p.length > 0);
+                    
+                    newDoc.pages = [{
+                        number: 1,
+                        paragraphs: cleanParagraphs.length > 0 ? cleanParagraphs : [text]
+                    }];
+
+                    documentsList.push(newDoc);
+                    renderFolderTree();
+                    selectActiveDocument(docId);
+                    showToast("Text document loaded and indexed successfully.");
+                    
+                    // Automatically trigger background mindmap synthesis of loaded content
+                    setTimeout(() => {
+                        buildEvidenceMap();
+                    }, 500);
+                };
+                reader.readAsText(file);
+            }
+        }
+
+        function zoomViewer(factor) {
+            zoomLevel += factor;
+            if (zoomLevel < 60) zoomLevel = 60;
+            if (zoomLevel > 160) zoomLevel = 160;
+            
+            document.getElementById("zoom-label").textContent = `${zoomLevel}%`;
+            
+            if (currentPdfDoc && !document.getElementById("pdf-render-container").classList.contains("hidden")) {
+                renderPdfPage(currentPdfPageNum);
+            } else {
+                document.getElementById("viewer-sheet").style.fontSize = `${(zoomLevel / 100) * 12}px`;
+            }
+        }
+
+        function toggleCommentsPanel() {
+            const drawer = document.getElementById("comments-drawer");
+            drawer.classList.toggle("translate-x-full");
+        }
+
+        function renderCommentsList() {
+            const container = document.getElementById("comments-list-box");
+            const badge = document.getElementById("comments-count-badge");
+            
+            container.innerHTML = "";
+
+            if (!activeDocumentId) {
+                badge.classList.add("hidden");
+                container.innerHTML = `<span class="text-[10px] text-neutral-400 text-center block py-4">No active study selection.</span>`;
+                return;
+            }
+
+            const comments = documentsComments[activeDocumentId] || [];
+            
+            if (comments.length === 0) {
+                badge.classList.add("hidden");
+                container.innerHTML = `<span class="text-[10px] text-neutral-400 text-center block py-4">No margin comments on this publication yet.</span>`;
+            } else {
+                badge.classList.remove("hidden");
+                badge.textContent = comments.length;
+
+                comments.forEach((c, index) => {
+                    const card = document.createElement("div");
+                    card.className = "p-2 bg-neutral-50 border border-neutral-100 rounded text-[11px] leading-relaxed relative hover:border-black transition-all";
+                    card.innerHTML = `
+                        <p class="text-neutral-800">${c.text}</p>
+                        <span class="text-[8px] text-neutral-400 block mt-1">${c.timestamp}</span>
+                        <button onclick="deleteDocComment(${index})" class="absolute top-1 right-1 text-neutral-300 hover:text-red-600 transition-colors">
+                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        </button>
+                    `;
+                    container.appendChild(card);
+                });
+            }
+            lucide.createIcons();
+        }
+
+        function submitDocComment() {
+            if (!activeDocumentId) {
+                showToast("Please open a study first!", true);
+                return;
+            }
+
+            const input = document.getElementById("comment-text-input");
+            const val = input.value.trim();
+            if (!val) return;
+
+            if (!documentsComments[activeDocumentId]) {
+                documentsComments[activeDocumentId] = [];
+            }
+
+            documentsComments[activeDocumentId].push({
+                text: val,
+                timestamp: new Date().toLocaleTimeString()
+            });
+
+            input.value = "";
+            renderCommentsList();
+            showToast("Comment saved.");
+        }
+
+        function deleteDocComment(index) {
+            if (!activeDocumentId || !documentsComments[activeDocumentId]) return;
+            documentsComments[activeDocumentId].splice(index, 1);
+            renderCommentsList();
+            showToast("Comment deleted.");
+        }
+
+        function triggerShareWorkspace() {
+            if (!activeDocumentId) {
+                showToast("Open a study to generate share credentials first!", true);
+                return;
+            }
+
+            const doc = documentsList.find(d => d.id === activeDocumentId);
+            const mockUrl = `${window.location.origin}/evidentia-ai/workspace?doc=${encodeURIComponent(doc.title)}&verified=true`;
+            document.getElementById("share-link-input").value = mockUrl;
+            document.getElementById("share-modal").classList.remove("hidden");
+        }
+
+        function closeShareModal() {
+            document.getElementById("share-modal").classList.add("hidden");
+        }
+
+        function copyShareLinkToClipboard() {
+            const input = document.getElementById("share-link-input");
+            input.select();
+            document.execCommand('copy');
+            showToast("Workspace link copied to clipboard!");
+            closeShareModal();
+        }
+
+        function handleChatInputKeyDown(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendUserQuery();
+            }
+        }
+
+        function positionLibraryNodes() {
+            const wrapper = document.getElementById("library-nodes-wrapper");
+            const svg = document.getElementById("library-svg-connections");
+            if (!wrapper || !svg || currentView !== 'library') return;
+
+            const width = wrapper.clientWidth || window.innerWidth - 384;
+            const height = wrapper.clientHeight || 600;
+
+            // Center Node coordinates
+            const cx = width / 2;
+            const cy = height / 2;
+
+            // Positioning 7 satellite nodes in a uniform circle (360 / 7 ≈ 51.4 degrees)
+            const satellites = [
+                { id: "node-claims", angle: 0 },
+                { id: "node-benefits", angle: 51.4 },
+                { id: "node-population", angle: 102.8 },
+                { id: "node-safety", angle: 154.2 },
+                { id: "node-performance", angle: 205.6 },
+                { id: "node-adverse", angle: 257 },
+                { id: "node-supporting", angle: 308.4 }
+            ];
+
+            const rx = Math.min(cx - 130, 280); 
+            const ry = Math.min(cy - 80, 200);
+
+            let connectionsHtml = "";
+
+            satellites.forEach(sat => {
+                const el = document.getElementById(sat.id);
+                if (!el) return;
+
+                const radians = (sat.angle * Math.PI) / 180;
+                const sx = cx + rx * Math.cos(radians);
+                const sy = cy + ry * Math.sin(radians);
+
+                // Use robust fallback sizes if client dimension is unrendered (0)
+                const elWidth = el.clientWidth || 208; 
+                const elHeight = el.clientHeight || 96;
+
+                el.style.left = `${sx - (elWidth / 2)}px`;
+                el.style.top = `${sy - (elHeight / 2)}px`;
+
+                connectionsHtml += `
+                    <line 
+                        x1="${cx}" 
+                        y1="${cy}" 
+                        x2="${sx}" 
+                        y2="${sy}" 
+                        stroke="${document.body.classList.contains('dark-mode') ? '#3f3f46' : '#cbd5e1'}" 
+                        stroke-width="1.5" 
+                        stroke-dasharray="4, 4"
+                    />
+                `;
+            });
+
+            svg.innerHTML = connectionsHtml;
+        }
+
+        // Action when node clicked in the visual graph
+        function selectLibraryNode(category) {
+            activeLibraryCategory = category;
+            const data = libraryMapData[category];
+            if (!data) return;
+
+            // Highlight node visually
+            const categories = ["claims", "benefits", "population", "safety", "performance", "adverse", "supporting"];
+            categories.forEach(cat => {
+                const node = document.getElementById(`node-${cat}`);
+                if (!node) return;
+                if (cat === category) {
+                    node.classList.add("ring-4", "ring-black", "dark:ring-white");
+                } else {
+                    node.classList.remove("ring-4", "ring-black", "dark:ring-white");
+                }
+            });
+
+            // Update details Panel
+            const badge = document.getElementById("library-active-category-badge");
+            badge.textContent = data.badge;
+
+            const container = document.getElementById("library-details-container");
+            container.innerHTML = `
+                <div class="space-y-4">
+                    <div>
+                        <h4 class="text-sm font-bold text-neutral-800 uppercase tracking-wider">${data.title}</h4>
+                        <p class="text-[11px] text-neutral-400 mt-1 leading-relaxed">${data.description}</p>
+                    </div>
+
+                    <div class="space-y-3 pt-3 border-t border-neutral-100">
+                        <span class="text-[9px] font-bold text-neutral-400 uppercase tracking-widest block">EXTRACTED CLUES</span>
+                        ${data.items.map(item => `
+                            <div class="p-2.5 rounded bg-neutral-50 border border-neutral-100 space-y-1">
+                                <span class="block text-[10px] font-bold text-neutral-700">${item.label}</span>
+                                <p class="text-[10px] text-neutral-500 leading-normal">${item.text}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+
+            // Enable transfer chat option
+            const btn = document.getElementById("library-chat-transfer-btn");
+            btn.disabled = false;
+            btn.className = "w-full py-2 bg-black text-white hover:bg-neutral-800 rounded text-xs font-bold cursor-pointer flex items-center justify-center space-x-2 transition-all";
+
+            lucide.createIcons();
+        }
+
+        async function buildEvidenceMap() {
+            const queryInput = document.getElementById("library-question-input");
+            let targetQuery = queryInput.value.trim();
+
+            if (!targetQuery || targetQuery.startsWith("Enter your central")) {
+                targetQuery = "General Clinical Review";
+                queryInput.value = targetQuery;
+            }
+
+            if (documentsList.length === 0) {
+                showToast("Please upload at least one study in the Research Studio to synthesize a mindmap.", true);
+                return;
+            }
+
+            document.getElementById("node-center-text").textContent = targetQuery;
+            showToast("Parsing uploaded documents to map clinical coordinates...");
+
+            if (!isApiConnected) {
+                showToast("Processing document text using local clinical matching matrices...", false);
+                
+                let allSentences = [];
+                documentsList.forEach(doc => {
+                    doc.pages.forEach(page => {
+                        page.paragraphs.forEach(para => {
+                            const sentences = para.split(/(?<=[.!?])\s+/);
+                            sentences.forEach(s => {
+                                const cleanS = s.trim();
+                                if (cleanS.length > 25 && cleanS.length < 280) {
+                                    allSentences.push({
+                                        text: cleanS,
+                                        docTitle: doc.title,
+                                        pageNum: page.number
+                                    });
+                                }
+                            });
+                        });
+                    });
+                });
+
+                if (allSentences.length === 0) {
+                    showToast("No readable text structures found. Please check your uploaded document format.", true);
+                    return;
+                }
+
+                // Explicit scoring rules matching clinical patterns
+                const rules = {
+                    claims: ["conclude", "suggest", "hypothe", "showed", "claim", "demonstrate", "evidence", "find", "reveal", "indicate", "believe", "we report", "aim of this study"],
+                    benefits: ["benefit", "improve", "increase", "reduce", "efficac", "survival", "advantage", "gain", "positive", "better", "prolonged", "remission", "response rate"],
+                    population: ["patient", "cohort", "enroll", "age", "demographic", "inclusion", "exclusion", "participant", "subject", "group", "men", "women", "adults", "pediatric", "years of age"],
+                    safety: ["safe", "tolerab", "clearance", "monitor", "well-tolerated", "dose", "exposure", "vital", "blood", "safety criteria", "treatment limiting", "clearance rates"],
+                    performance: ["endpoint", "rate", "percent", "response", "outcome", "performance", "measure", "result", "statistic", "activity", "survival rate", "median overall", "%"],
+                    adverse: ["side effect", "adverse event", "toxicity", "reaction", "graded", "complication", "symptoms", "pain", "fever", "nausea", "event", "neutropenia", "thrombocytopenia", "grade 3", "grade 4"],
+                    supporting: ["reference", "et al", "study", "trial", "citation", "publish", "journal", "author", "data", "investigator", "source", "concordant with", "reported by", "clinicaltrials.gov", "nct"]
+                };
+
+                const categories = ["claims", "benefits", "population", "safety", "performance", "adverse", "supporting"];
+                
+                categories.forEach(cat => {
+                    const keywords = rules[cat];
+                    
+                    // Filter sentences and rank based on keyword matches and character lengths
+                    let scoredSentences = allSentences.map(s => {
+                        const lowText = s.text.toLowerCase();
+                        let score = 0;
+                        keywords.forEach(kw => {
+                            if (lowText.includes(kw)) score += 10;
+                        });
+                        // Penalize overly long/short sentences
+                        if (s.text.length > 80 && s.text.length < 180) score += 3;
+                        return { item: s, score: score };
+                    }).filter(scored => scored.score > 0);
+
+                    // Sort descending
+                    scoredSentences.sort((a, b) => b.score - a.score);
+
+                    let items = [];
+                    if (scoredSentences.length > 0) {
+                        const topMatches = scoredSentences.slice(0, 3);
+                        topMatches.forEach((matched, idx) => {
+                            items.push({
+                                label: `Evidence Key [Page ${matched.item.pageNum}]`,
+                                text: matched.item.text
+                            });
+                        });
+                    } else {
+                        // Fallback: Pick a general informational sentence from the file if no direct keywords match
+                        const fallbackIdx = Math.floor(Math.random() * allSentences.length);
+                        const fallbackSent = allSentences[fallbackIdx];
+                        items.push({
+                            label: `General Index [Page ${fallbackSent.pageNum}]`,
+                            text: fallbackSent.text
+                        });
+                    }
+
+                    // Update global state and DOM elements
+                    libraryMapData[cat].description = `Extracted directly from the indexed document context relative to "${targetQuery}".`;
+                    libraryMapData[cat].items = items;
+
+                    const previewEl = document.getElementById(`node-preview-${cat}`);
+                    if (previewEl && items[0]) {
+                        previewEl.textContent = items[0].text;
+                    }
+                });
+
+                showToast("Mindmap dynamically populated from uploaded study layers!");
+                
+                if (activeLibraryCategory) {
+                    selectLibraryNode(activeLibraryCategory);
+                } else {
+                    selectLibraryNode("claims");
+                }
+                
+                // Reposition nodes in case dimensions changed
+                setTimeout(positionLibraryNodes, 50);
+                return;
+            }
+
+            showToast("Querying Gemini to synthesize visual workspace mapping...");
+            try {
+                let contextText = "";
+                documentsList.forEach((doc) => {
+                    doc.pages.forEach((page) => {
+                        page.paragraphs.forEach((para) => {
+                            contextText += `${para}\n`;
+                        });
+                    });
+                });
+
+                const systemInstructions = `You are an elite clinical evidence mindmap synthesizer.
+You analyze clinical text data and generate a structured model mapping a research query: "${targetQuery}".
+You MUST return ONLY a strict valid raw JSON matching this structure:
+{
+  "claims": {
+    "description": "Short clinical summary",
+    "items": [{"label": "Source index", "text": "Clinical finding details"}]
+  },
+  "benefits": { ... },
+  "population": { ... },
+  "safety": { ... },
+  "performance": { ... },
+  "adverse": { ... },
+  "supporting": { ... }
+}
+Output only valid parsable JSON. No markdown block wrappers.`;
+
+                const geminiResult = await performGeminiCall(targetQuery, systemInstructions, false);
+                const cleanedJson = geminiResult.replace(/```json/gi, '').replace(/```/g, '').trim();
+                const parsedResult = JSON.parse(cleanedJson);
+
+                const categories = ["claims", "benefits", "population", "safety", "performance", "adverse", "supporting"];
+                categories.forEach(cat => {
+                    if (parsedResult[cat]) {
+                        libraryMapData[cat].description = parsedResult[cat].description || libraryMapData[cat].description;
+                        libraryMapData[cat].items = parsedResult[cat].items || libraryMapData[cat].items;
+                        
+                        const previewEl = document.getElementById(`node-preview-${cat}`);
+                        if (previewEl && parsedResult[cat].items?.[0]) {
+                            previewEl.textContent = parsedResult[cat].items[0].text;
+                        }
+                    }
+                });
+
+                showToast("Visual clinical mindmap synthesized successfully!");
+                if (activeLibraryCategory) selectLibraryNode(activeLibraryCategory);
+                setTimeout(positionLibraryNodes, 50);
+
+            } catch (err) {
+                console.error("Gemini map generation error: ", err);
+                showToast("RAG visual mapping error: " + err.message, true);
+            }
+        }
+
+        // Move active visual map node details directly into research chatbot
+        function transferLibraryContextToChat() {
+            if (!activeLibraryCategory) return;
+            const data = libraryMapData[activeLibraryCategory];
+            if (!data) return;
+
+            const questionInput = document.getElementById("library-question-input").value;
+            const promptContext = `[Context Transfer: Evidence Library Mindmap Focus - ${data.title}]
+Regarding the research question: "${questionInput}"
+We identified these findings:
+${data.items.map(i => `- ${i.label}: ${i.text}`).join('\n')}
+
+Could you explain the biological mechanisms and clinical implications of these points based on the active research?`;
+
+            setViewMode('studio');
+            
+            const chatInput = document.getElementById("chat-textarea");
+            if (chatInput) {
+                chatInput.value = promptContext;
+                chatInput.focus();
+                showToast("Context loaded. Click Send to trigger analysis.");
+            }
+        }
+
+        async function sendUserQuery() {
+            const textarea = document.getElementById("chat-textarea");
+            const query = textarea.value.trim();
+            if (!query) return;
+
+            textarea.value = "";
+            appendUserChatMessage(query);
+
+            if (!isApiConnected) {
+                appendSystemChatMessage(
+                    "**Error:** API Connection Required.\n\nTo fetch live context and get accurate verified answers with complete references, insert your Gemini API Key in the top-right header input box and click **Connect**.",
+                    "System Engine"
+                );
+                return;
+            }
+
+            const loadingBubbleId = "bubble-" + Date.now();
+            appendLoadingBubble(loadingBubbleId);
+
+            try {
+                let contextText = "";
+                documentsList.forEach((doc) => {
+                    contextText += `=== DOCUMENT: ${doc.title} (Authors: ${doc.authors}) ===\n`;
+                    doc.pages.forEach((page) => {
+                        page.paragraphs.forEach((para, pIdx) => {
+                            contextText += `[Source: ${doc.title}, Page ${page.number}, Segment ${pIdx+1}] ${para}\n`;
+                        });
+                    });
+                });
+
+                if (!contextText.trim()) {
+                    contextText = "No clinical studies have been loaded. Notify user to upload clinical studies first.";
+                }
+
+                let correctionsContext = "";
+                if (systemCorrections.length > 0) {
+                    correctionsContext = "\nCRITICAL MANUSCRIPT OVERRIDES:\n" + 
+                        systemCorrections.map(c => `- For query "${c.query}": The verified fact is "${c.correction}"`).join("\n");
+                }
+
+                const includeCitations = document.getElementById("force-rag-verification").checked;
+                let citationInstruction = `CITE SOURCES: Reference source segments in the format matching ${userSettings.citationStyle.toUpperCase()} style. Always end facts with bracketed sources referencing [Document Title, Page #, Segment #].`;
+
+                const systemPrompt = `You are EvidentiaAI, an elite clinical research assistant.
+You strictly resolve user queries using the provided clinical context source documents.
+
+Rules:
+1. Base statements strictly on the provided context. If the answer cannot be found, state "UNVERIFIABLE FROM CONTEXT".
+2. ${includeCitations ? citationInstruction : "Answer cleanly based on the clinical trials."}
+3. Verbosity instructions: Write your response in a "${userSettings.verbosity}" manner.
+
+${correctionsContext}
+
+CONTEXT SOURCE PAPERS:
+${contextText}`;
+
+                const answer = await performGeminiCall(query, systemPrompt, false);
+                
+                document.getElementById(loadingBubbleId).remove();
+
+                const sourceMatches = [...answer.matchAll(/\[([^\]]+)\]/g)];
+                let matchedSourcesList = [];
+                sourceMatches.forEach(m => {
+                    const textValue = m[1].toLowerCase();
+                    documentsList.forEach(doc => {
+                        if (textValue.includes(doc.title.toLowerCase().substring(0, 15))) {
+                            matchedSourcesList.push(doc.title);
+                        }
+                    });
+                });
+
+                appendValidatedAiMessage(answer, matchedSourcesList, query);
+
+            } catch (err) {
+                document.getElementById(loadingBubbleId).remove();
+                appendSystemChatMessage(
+                    `**System Execution Error:** ${err.message}\n\nPlease verify your API key connection state.`,
+                    "System Watchdog"
+                );
+            }
+        }
+
+        async function performGeminiCall(userQuery, systemPrompt, isPingTest = false) {
+            let attempt = 0;
+            const maxAttempts = 3;
+            let delay = 1000;
+
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${geminiApiKey}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] }
+            };
+
+            while (attempt < maxAttempts) {
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        const errData = await response.json();
+                        throw new Error(errData?.error?.message || "HTTP Connection Error");
+                    }
+
+                    const data = await response.json();
+                    const textResult = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                    
+                    if (!textResult) {
+                        throw new Error("Empty response.");
+                    }
+
+                    return textResult;
+
+                } catch (error) {
+                    attempt++;
+                    if (attempt >= maxAttempts) {
+                        throw error;
+                    }
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    delay *= 1.5;
+                }
+            }
+        }
+
+        function appendUserChatMessage(text) {
+            const chatFeed = document.getElementById("chat-messages");
+            const bubble = document.createElement("div");
+            bubble.className = "flex items-start space-x-2 justify-end";
+            bubble.innerHTML = `
+                <div class="flex-1 bg-neutral-900 text-white rounded p-3 text-xs leading-relaxed max-w-[85%] text-right font-medium">
+                    ${text}
+                </div>
+                <div class="w-6 h-6 rounded-full bg-neutral-200 flex items-center justify-center flex-shrink-0 text-[10px] font-bold text-neutral-800">
+                    Me
+                </div>
+            `;
+            chatFeed.appendChild(bubble);
+            scrollChatToBottom();
+        }
+
+        function appendLoadingBubble(id) {
+            const chatFeed = document.getElementById("chat-messages");
+            const bubble = document.createElement("div");
+            bubble.id = id;
+            bubble.className = "flex items-start space-x-2";
+            bubble.innerHTML = `
+                <div class="w-6 h-6 rounded-full bg-black flex items-center justify-center flex-shrink-0 text-[10px] font-bold text-white">
+                    AI
+                </div>
+                <div class="flex-1 bg-neutral-100 rounded p-3 text-xs text-neutral-600 max-w-[85%]">
+                    <div class="flex items-center space-x-2">
+                        <span class="animate-pulse font-semibold">EvidentiaAI is searching indexes...</span>
+                        <div class="flex space-x-1">
+                            <span class="w-1.5 h-1.5 bg-black rounded-full animate-bounce"></span>
+                            <span class="w-1.5 h-1.5 bg-black rounded-full animate-bounce delay-75"></span>
+                            <span class="w-1.5 h-1.5 bg-black rounded-full animate-bounce delay-150"></span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            chatFeed.appendChild(bubble);
+            scrollChatToBottom();
+        }
+
+        function appendSystemChatMessage(text, sender = "System") {
+            const chatFeed = document.getElementById("chat-messages");
+            const bubble = document.createElement("div");
+            bubble.className = "flex items-start space-x-2";
+            bubble.innerHTML = `
+                <div class="w-6 h-6 rounded-full bg-neutral-100 border border-neutral-300 flex items-center justify-center flex-shrink-0 text-[10px] font-bold text-neutral-700">
+                    SYS
+                </div>
+                <div class="flex-1 bg-neutral-50 rounded border border-neutral-200 p-3 text-xs leading-relaxed max-w-[85%] text-neutral-700">
+                    <p class="font-bold text-[9px] uppercase tracking-wider text-neutral-500 mb-1">
+                        <span>${sender}</span>
+                    </p>
+                    ${text.replace(/\n/g, '<br>')}
+                </div>
+            `;
+            chatFeed.appendChild(bubble);
+            scrollChatToBottom();
+        }
+
+        function appendValidatedAiMessage(text, matchedSources, originalQuery) {
+            const chatFeed = document.getElementById("chat-messages");
+            const bubble = document.createElement("div");
+            bubble.className = "flex items-start space-x-2";
+
+            let parsedText = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+            parsedText = parsedText.replace(/\n/g, '<br>');
+
+            bubble.innerHTML = `
+                <div class="w-6 h-6 rounded-full bg-black flex items-center justify-center flex-shrink-0 text-[10px] font-bold text-white">
+                    AI
+                </div>
+                <div class="flex-1 bg-neutral-50 border border-neutral-200 rounded p-3 text-xs leading-relaxed max-w-[85%] relative">
+                    <div class="flex items-center justify-between border-b pb-1.5 mb-2 border-neutral-200">
+                        <span class="text-[9px] font-bold tracking-wider text-black uppercase">Verified Verdict</span>
+                    </div>
+
+                    <div class="text-neutral-800 leading-normal text-xs text-justify">
+                        ${parsedText}
+                    </div>
+
+                    ${matchedSources.length > 0 ? `
+                        <div class="mt-3 pt-2 border-t border-neutral-200">
+                            <p class="text-[9px] font-bold text-neutral-400 uppercase tracking-widest mb-1">CITED BIBLIOGRAPHY REFERENCES:</p>
+                            <div class="flex flex-wrap gap-1">
+                                ${[...new Set(matchedSources)].map(src => `
+                                    <span class="text-[9px] bg-neutral-100 border rounded px-1.5 py-0.5 font-medium text-neutral-800 truncate max-w-[200px]" title="Clinical study cited">
+                                        <i data-lucide="link" class="w-2 h-2 inline-block mr-0.5"></i> ${src}
+                                    </span>
+                                `).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+
+                    <div class="mt-3 pt-2 border-t border-neutral-100 flex items-center justify-between text-[9px] text-neutral-500">
+                        <button onclick="openCorrectionForm('${originalQuery.replace(/'/g, "\\'")}')" class="hover:text-black font-semibold flex items-center space-x-1 text-neutral-600">
+                            <i data-lucide="edit-2" class="w-2.5 h-2.5"></i>
+                            <span>Correct Claim Fact</span>
+                        </button>
+                        <div class="flex items-center space-x-2">
+                            <button onclick="logInteractionFeedback('${originalQuery.replace(/'/g, "\\'")}', true)" class="hover:text-emerald-600" title="Valid Decision Path">
+                                <i data-lucide="thumbs-up" class="w-3 h-3"></i>
+                            </button>
+                            <button onclick="logInteractionFeedback('${originalQuery.replace(/'/g, "\\'")}', false)" class="hover:text-rose-600" title="Factual Discrepancy Found">
+                                <i data-lucide="thumbs-down" class="w-3 h-3"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            chatFeed.appendChild(bubble);
+            scrollChatToBottom();
+            lucide.createIcons();
+        }
+
+        function scrollChatToBottom() {
+            const chatFeed = document.getElementById("chat-messages");
+            chatFeed.scrollTop = chatFeed.scrollHeight;
+        }
+
+        function clearChat() {
+            const chatFeed = document.getElementById("chat-messages");
+            chatFeed.innerHTML = `
+                <div class="flex items-start space-x-2">
+                    <div class="w-6 h-6 rounded-full bg-black flex items-center justify-center flex-shrink-0 text-[10px] font-bold text-white">
+                        AI
+                    </div>
+                    <div class="flex-1 bg-neutral-100 rounded p-3 text-xs leading-relaxed text-black max-w-[85%]">
+                        <p class="font-bold mb-1 text-[10px] tracking-wider text-neutral-500">SYSTEM RESTARTED</p>
+                        Current workspace context cache flushed. Ask a new research query.
+                    </div>
+                </div>
+            `;
+        }
+
+        function openCorrectionForm(query) {
+            document.getElementById("correction-target-claim").value = query;
+            document.getElementById("correction-text-input").value = "";
+            document.getElementById("correction-modal").classList.remove("hidden");
+        }
+
+        function closeCorrectionModal() {
+            document.getElementById("correction-modal").classList.add("hidden");
+        }
+
+        function submitContextCorrection() {
+            const query = document.getElementById("correction-target-claim").value;
+            const text = document.getElementById("correction-text-input").value.trim();
+
+            if (!text) {
+                showToast("Please type a valid correction first!", true);
+                return;
+            }
+
+            systemCorrections.push({ query: query, correction: text });
+            closeCorrectionModal();
+            showToast("Correction applied to instruction matrices.");
+        }
+
+        function logInteractionFeedback(query, isPositive) {
+            feedbackLogs.push({
+                query: query,
+                positive: isPositive,
+                timestamp: new Date().toISOString()
+            });
+            showToast(isPositive ? "Logged verification approval." : "Logged correction warning.");
+        }
+    </script>
+</body>
+</html>
